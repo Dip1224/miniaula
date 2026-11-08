@@ -1,0 +1,27 @@
+name: Higiene del repo
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  revisar:
+    name: Archivos ignorados fuera del repo
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Ningún archivo versionado está en .gitignore
+        run: |
+          encontrados=$(git ls-files --cached --ignored --exclude-standard)
+          if [ -n "$encontrados" ]; then
+            echo "::error::Estos archivos están en .gitignore pero se versionaron:"
+            echo "$encontrados"
+            echo "Para sacarlos del repo sin borrarlos de tu disco: git rm --cached <archivo>"
+            exit 1
+          fi
+          echo "OK: ningún archivo ignorado está versionado."

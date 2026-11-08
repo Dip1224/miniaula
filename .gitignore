@@ -1,0 +1,27 @@
+# Dependencias y builds
+node_modules/
+dist/
+build/
+coverage/
+
+# Variables de entorno (el ejemplo sí se versiona)
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+npm-debug.log*
+
+# Sistema operativo
+.DS_Store
+Thumbs.db
+
+# Configuración local de editores y herramientas
+.vscode/
+.idea/
+*.swp
+.claude/
+CLAUDE.md
+CLAUDE.local.md
+AGENTS.md
