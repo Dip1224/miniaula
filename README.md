@@ -7,7 +7,7 @@ Proyecto final de **Ingeniería Web II** (2026-2), en pareja.
 
 | Integrante | GitHub |
 |---|---|
-| Diego | [@Dip1224](https://github.com/Dip1224) |
+| Diego Eduardo Arcani Jurado | [@Dip1224](https://github.com/Dip1224) |
 | Luis Carlos Ribera Vaca | [@LuisRibera](https://github.com/LuisRibera) |
 
 ## Estructura
