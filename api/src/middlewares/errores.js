@@ -1,4 +1,5 @@
 import { AppError } from '../errors/AppError.js';
+import { detallesDeZod, esErrorDeZod } from '../errors/zod.js';
 
 function responder(res, status, code, message, details = null) {
   return res.status(status).json({ error: { code, message, details } });
@@ -7,6 +8,10 @@ function responder(res, status, code, message, details = null) {
 export function errores(err, req, res, _next) {
   if (err instanceof AppError) {
     return responder(res, err.status, err.code, err.message, err.details);
+  }
+
+  if (esErrorDeZod(err)) {
+    return responder(res, 400, 'VALIDACION', 'Datos inválidos', detallesDeZod(err));
   }
 
   if (err.type === 'entity.parse.failed') {
