@@ -53,8 +53,6 @@ describe('cargarConfig', () => {
   });
 
   it('rechaza un origen de CORS que no es URL', () => {
-    expect(() => cargarConfig({ ...envDePrueba, CORS_ORIGIN: 'no-es-url' })).toThrow(
-      /CORS_ORIGIN/,
-    );
+    expect(() => cargarConfig({ ...envDePrueba, CORS_ORIGIN: 'no-es-url' })).toThrow(/CORS_ORIGIN/);
   });
 });
