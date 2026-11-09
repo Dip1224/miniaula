@@ -169,10 +169,15 @@ describe('lecciones', () => {
     const segunda = await crearLeccion(cursoId, 2);
 
     await cliente.query('BEGIN');
-    await cliente.query('SET CONSTRAINTS lecciones_curso_orden_unico DEFERRED');
-    await cliente.query('UPDATE lecciones SET orden = 2 WHERE id = $1', [primera]);
-    await cliente.query('UPDATE lecciones SET orden = 1 WHERE id = $1', [segunda]);
-    await cliente.query('COMMIT');
+    try {
+      await cliente.query('SET CONSTRAINTS lecciones_curso_orden_unico DEFERRED');
+      await cliente.query('UPDATE lecciones SET orden = 2 WHERE id = $1', [primera]);
+      await cliente.query('UPDATE lecciones SET orden = 1 WHERE id = $1', [segunda]);
+      await cliente.query('COMMIT');
+    } catch (error) {
+      await cliente.query('ROLLBACK');
+      throw error;
+    }
 
     const { rows } = await cliente.query(
       'SELECT id FROM lecciones WHERE curso_id = $1 ORDER BY orden',
@@ -267,6 +272,15 @@ describe('inscripciones y progresos', () => {
     });
   });
 
+  it('rechaza una inscripción de un estudiante que no existe', async () => {
+    const { cursoId } = await cursoConLeccion();
+
+    await expect(crearInscripcion(9999, cursoId)).rejects.toMatchObject({
+      code: CLAVE_FORANEA,
+      constraint: 'inscripciones_estudiante_fk',
+    });
+  });
+
   it('una inscripción nace sin completar', async () => {
     const { inscripcionId } = await inscripcionConLeccion();
     const { rows } = await cliente.query(
@@ -325,6 +339,15 @@ describe('borrados', () => {
 
     expect(await contar('lecciones')).toBe(0);
     expect(await contar('preguntas')).toBe(0);
+  });
+
+  it('borrar una inscripción borra su progreso', async () => {
+    const { inscripcionId, leccionId } = await inscripcionConLeccion();
+    await crearProgreso(inscripcionId, leccionId);
+
+    await cliente.query('DELETE FROM inscripciones WHERE id = $1', [inscripcionId]);
+
+    expect(await contar('progresos')).toBe(0);
   });
 
   it('no deja borrar un curso con inscritos', async () => {
