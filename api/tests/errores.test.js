@@ -1,6 +1,8 @@
 import express from 'express';
+import { UniqueConstraintError } from 'sequelize';
 import request from 'supertest';
-import { describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { crearConexion } from '../src/db/sequelize.js';
 import { AppError } from '../src/errors/AppError.js';
 import { errores } from '../src/middlewares/errores.js';
 import { crearAppDePrueba } from './app-de-prueba.js';
@@ -98,6 +100,64 @@ describe('AppError', () => {
     expect(respuesta.status).toBe(404);
     expect(respuesta.body).toEqual({
       error: { code: 'NO_ENCONTRADO', message: 'Curso no encontrado', details: null },
+    });
+  });
+});
+
+describe('violación de unicidad', () => {
+  const { sequelize, modelos } = crearConexion(process.env.DATABASE_URL);
+
+  beforeAll(async () => {
+    await sequelize.authenticate();
+  });
+
+  afterAll(async () => {
+    await sequelize.close();
+  });
+
+  function crearAppQueLanza(accion) {
+    const app = express();
+    app.use((req, _res, next) => {
+      req.log = { error: vi.fn() };
+      next();
+    });
+    app.post('/accion', async () => {
+      await accion();
+    });
+    app.use(errores);
+    return app;
+  }
+
+  function crearUsuario() {
+    return modelos.Usuario.create({
+      nombre: 'Ana',
+      email: 'ana@miniaula.test',
+      passwordHash: 'hash',
+      rol: 'estudiante',
+    });
+  }
+
+  it('un email repetido en la base responde 409 EMAIL_DUPLICADO', async () => {
+    await crearUsuario();
+
+    const respuesta = await request(crearAppQueLanza(crearUsuario)).post('/accion');
+
+    expect(respuesta.status).toBe(409);
+    expect(respuesta.body).toEqual({
+      error: { code: 'EMAIL_DUPLICADO', message: expect.any(String), details: null },
+    });
+  });
+
+  it('otra restricción única responde 409 CONFLICTO', async () => {
+    const lanzar = () => {
+      throw new UniqueConstraintError({ parent: { constraint: 'otra_restriccion_unica' } });
+    };
+
+    const respuesta = await request(crearAppQueLanza(lanzar)).post('/accion');
+
+    expect(respuesta.status).toBe(409);
+    expect(respuesta.body).toEqual({
+      error: { code: 'CONFLICTO', message: expect.any(String), details: null },
     });
   });
 });
