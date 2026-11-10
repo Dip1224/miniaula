@@ -1,0 +1,68 @@
+import request from 'supertest';
+import { describe, expect, it } from 'vitest';
+import { crearAppDePrueba } from './app-de-prueba.js';
+
+const PROHIBIDOS = ['passwordHash', 'password_hash', 'indiceCorrecto'];
+
+function respuestasDe(especificacion) {
+  const operaciones = Object.values(especificacion.paths).flatMap((ruta) => Object.values(ruta));
+  const esquemasDeSalida = Object.entries(especificacion.components.schemas)
+    .filter(([nombre]) => !nombre.endsWith('Entrada'))
+    .map(([, esquema]) => esquema);
+  return [
+    ...operaciones.map((operacion) => operacion.responses),
+    especificacion.components.responses,
+    ...esquemasDeSalida,
+  ];
+}
+
+describe('documentación de la API', () => {
+  it('sirve la especificación OpenAPI 3.1 con lo común', async () => {
+    const respuesta = await request(crearAppDePrueba()).get('/api/openapi.json');
+
+    expect(respuesta.status).toBe(200);
+    expect(respuesta.body.openapi).toMatch(/^3\.1/);
+    expect(respuesta.body.paths['/health']).toBeDefined();
+    expect(respuesta.body.components.securitySchemes.bearerAuth).toMatchObject({
+      type: 'http',
+      scheme: 'bearer',
+    });
+    expect(respuesta.body.components.schemas.Error).toBeDefined();
+  });
+
+  it('ninguna respuesta documentada expone el hash ni la respuesta correcta', async () => {
+    const { body } = await request(crearAppDePrueba()).get('/api/openapi.json');
+    const texto = JSON.stringify(respuestasDe(body));
+
+    for (const prohibido of PROHIBIDOS) {
+      expect(texto).not.toContain(prohibido);
+    }
+  });
+
+  it('sirve Swagger UI en /api/docs/', async () => {
+    const respuesta = await request(crearAppDePrueba()).get('/api/docs/');
+
+    expect(respuesta.status).toBe(200);
+    expect(respuesta.headers['content-type']).toMatch(/html/);
+    expect(respuesta.text).toContain('swagger-ui');
+  });
+
+  it('/api/docs sin barra final también llega a Swagger UI', async () => {
+    const respuesta = await request(crearAppDePrueba()).get('/api/docs');
+
+    if (respuesta.status === 200) {
+      expect(respuesta.text).toContain('swagger-ui');
+    } else {
+      expect(respuesta.status).toBeGreaterThanOrEqual(301);
+      expect(respuesta.status).toBeLessThanOrEqual(308);
+      expect(respuesta.headers.location).toMatch(/\/api\/docs\/$/);
+    }
+  });
+
+  it('la CSP no obliga a pasar a https (se sirve por http en Docker)', async () => {
+    const respuesta = await request(crearAppDePrueba()).get('/api/health');
+
+    expect(respuesta.headers['content-security-policy']).toBeDefined();
+    expect(respuesta.headers['content-security-policy']).not.toContain('upgrade-insecure-requests');
+  });
+});
