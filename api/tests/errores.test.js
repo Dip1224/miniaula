@@ -49,6 +49,32 @@ describe('JSON mal formado', () => {
   });
 });
 
+describe('errores del cliente que detecta Express', () => {
+  it('un cuerpo de más de 100 kB responde 413 y no 500', async () => {
+    const respuesta = await request(crearAppDePrueba())
+      .post('/api/cualquiera')
+      .set('Content-Type', 'application/json')
+      .send(JSON.stringify({ texto: 'x'.repeat(150_000) }));
+
+    expect(respuesta.status).toBe(413);
+    expect(respuesta.body).toEqual({
+      error: { code: 'CUERPO_DEMASIADO_GRANDE', message: expect.any(String), details: null },
+    });
+  });
+
+  it('un charset no soportado responde 415 y no 500', async () => {
+    const respuesta = await request(crearAppDePrueba())
+      .post('/api/cualquiera')
+      .set('Content-Type', 'application/json; charset=latin9')
+      .send('{"titulo":"x"}');
+
+    expect(respuesta.status).toBe(415);
+    expect(respuesta.body).toEqual({
+      error: { code: 'TIPO_NO_SOPORTADO', message: expect.any(String), details: null },
+    });
+  });
+});
+
 describe('error desconocido', () => {
   it.each(['/sincrono', '/asincrono'])(
     '%s responde 500 ERROR_INTERNO sin filtrar el detalle',
