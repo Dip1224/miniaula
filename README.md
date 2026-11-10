@@ -46,7 +46,7 @@ La primera vez tarda unos minutos (descarga imágenes e instala dependencias). C
 |---|---|
 | Web | http://localhost:8080 (la página de inicio muestra "API OK") |
 | API | http://localhost:3000/api/health → `{"status":"ok"}` |
-| Base de datos | `127.0.0.1:55432` (solo desde tu máquina) |
+| Base de datos | `127.0.0.1:15432` (solo desde tu máquina) |
 
 No hace falta crear un `.env`: `docker-compose.yml` trae valores por defecto para todo. Al arrancar, la API aplica las
 migraciones y carga los usuarios de prueba si la base está vacía.
@@ -69,6 +69,11 @@ API_PORT=3100
 WEB_PORT=8180
 ```
 
+Lo mismo vale para la base con `DB_HOST_PORT` (por ejemplo `DB_HOST_PORT=25432`; si además corres la API o los tests
+sin Docker, cambia el mismo puerto en `api/.env`). En Windows, un error como
+"bind: An attempt was made to access a socket in a way forbidden by its access permissions" significa que el
+sistema reservó ese puerto: elige otro.
+
 Después vuelve a construir con `docker compose up --build`. La web se compila apuntando al puerto nuevo de la API y
 CORS acepta el puerto nuevo de la web; no hay que cambiar nada más.
 
@@ -79,7 +84,7 @@ Las de la raíz las lee `docker-compose.yml`. Todas tienen un valor por defecto,
 | Variable | Por defecto | Para qué |
 |---|---|---|
 | `POSTGRES_USER` / `POSTGRES_PASSWORD` / `POSTGRES_DB` | `miniaula` / `miniaula` / `miniaula` | Usuario, contraseña y nombre de la base |
-| `DB_HOST_PORT` | `55432` | Puerto de la base en tu máquina (no se usa 5432 para no chocar con otro Postgres) |
+| `DB_HOST_PORT` | `15432` | Puerto de la base en tu máquina (no se usa 5432 para no chocar con otro Postgres, ni uno alto que Windows pueda reservar) |
 | `API_PORT` | `3000` | Puerto de la API en tu máquina |
 | `WEB_PORT` | `8080` | Puerto de la web en tu máquina |
 | `JWT_SECRET` | un valor de desarrollo | Firma de los tokens. **En un despliegue real se cambia** por uno propio de al menos 32 caracteres |
