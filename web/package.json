@@ -11,8 +11,9 @@
     "build": "vite build",
     "preview": "vite preview",
     "lint": "eslint .",
-    "format": "prettier --write src index.html eslint.config.js vite.config.js",
-    "format:check": "prettier --check src index.html eslint.config.js vite.config.js"
+    "test": "vitest run",
+    "format": "prettier --write src index.html eslint.config.js vite.config.js vitest.config.js",
+    "format:check": "prettier --check src index.html eslint.config.js vite.config.js vitest.config.js"
   },
   "dependencies": {
     "axios": "^1.21.0",
@@ -29,8 +30,10 @@
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-refresh": "^0.5.7",
     "globals": "^17.14.0",
+    "jsdom": "^31.0.0",
     "prettier": "^3.9.10",
     "tailwindcss": "^4.3.5",
-    "vite": "^8.3.7"
+    "vite": "^8.3.7",
+    "vitest": "^5.1.0"
   }
 }
