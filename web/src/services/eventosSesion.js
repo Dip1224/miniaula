@@ -1,7 +1,14 @@
-export function suscribirCierre() {
-  throw new Error('sin implementar');
+const suscritos = new Set();
+
+export function suscribirCierre(alCerrar) {
+  suscritos.add(alCerrar);
+  return () => {
+    suscritos.delete(alCerrar);
+  };
 }
 
 export function notificarCierre() {
-  throw new Error('sin implementar');
+  for (const alCerrar of [...suscritos]) {
+    alCerrar();
+  }
 }
