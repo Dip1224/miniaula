@@ -52,6 +52,14 @@ describe('cargarConfig', () => {
     ).toThrow(/DATABASE_URL/);
   });
 
+  it.each(['un-dia', '3600', '0s', '1x', ''])('rechaza JWT_EXPIRES_IN=%j', (valor) => {
+    expect(() => cargarConfig({ ...envDePrueba, JWT_EXPIRES_IN: valor })).toThrow(/JWT_EXPIRES_IN/);
+  });
+
+  it.each(['3600s', '15m', '12h', '7d'])('acepta JWT_EXPIRES_IN=%j', (valor) => {
+    expect(cargarConfig({ ...envDePrueba, JWT_EXPIRES_IN: valor }).jwt.expiraEn).toBe(valor);
+  });
+
   it('rechaza un origen de CORS que no es URL', () => {
     expect(() => cargarConfig({ ...envDePrueba, CORS_ORIGIN: 'no-es-url' })).toThrow(/CORS_ORIGIN/);
   });
