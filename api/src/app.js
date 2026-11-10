@@ -3,6 +3,7 @@ import express from 'express';
 import helmet from 'helmet';
 import { pinoHttp } from 'pino-http';
 import { errores } from './middlewares/errores.js';
+import { crearLimiteLogin } from './middlewares/limiteLogin.js';
 import { noEncontrado } from './middlewares/noEncontrado.js';
 import { crearRutasSalud } from './modules/salud/salud.routes.js';
 
@@ -22,6 +23,7 @@ export function crearApp(config, { modelos } = {}) {
   app.use(helmet());
   app.use(cors({ origin: [...config.corsOrigenes] }));
   app.use(express.json());
+  app.use('/api/auth/login', crearLimiteLogin());
 
   app.use('/api', crearRutasSalud(dependencias));
 
