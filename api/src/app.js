@@ -4,9 +4,13 @@ import helmet from 'helmet';
 import { pinoHttp } from 'pino-http';
 import { errores } from './middlewares/errores.js';
 import { noEncontrado } from './middlewares/noEncontrado.js';
-import { rutasSalud } from './modules/salud/salud.routes.js';
+import { crearRutasSalud } from './modules/salud/salud.routes.js';
 
-export function crearApp(config) {
+export function crearApp(config, { modelos } = {}) {
+  if (!modelos) {
+    throw new Error('crearApp necesita los modelos de la base');
+  }
+  const dependencias = { config, modelos };
   const app = express();
 
   app.use(
@@ -19,7 +23,7 @@ export function crearApp(config) {
   app.use(cors({ origin: [...config.corsOrigenes] }));
   app.use(express.json());
 
-  app.use('/api', rutasSalud);
+  app.use('/api', crearRutasSalud(dependencias));
 
   app.use(noEncontrado);
   app.use(errores);
