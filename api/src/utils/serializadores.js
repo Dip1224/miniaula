@@ -2,23 +2,39 @@ function aIso(fecha) {
   return fecha instanceof Date ? fecha.toISOString() : fecha;
 }
 
+function plano(instancia) {
+  return instancia.get?.({ plain: true }) ?? instancia;
+}
+
 export function serializarUsuario(usuario) {
-  const { id, nombre, email, rol, creadoEn } = usuario.get?.({ plain: true }) ?? usuario;
+  const { id, nombre, email, rol, creadoEn } = plano(usuario);
   return { id, nombre, email, rol, creadoEn: aIso(creadoEn) };
 }
 
-export function serializarCurso() {
-  throw new Error('sin implementar');
+export function serializarCurso(curso) {
+  const { id, titulo, descripcion, categoria, nivel, estado, creadoEn } = plano(curso);
+  return { id, titulo, descripcion, categoria, nivel, estado, creadoEn: aIso(creadoEn) };
 }
 
-export function serializarCursoInstructor() {
-  throw new Error('sin implementar');
+export function serializarCursoInstructor(curso) {
+  const { totalLecciones, totalInscritos } = plano(curso);
+  return {
+    ...serializarCurso(curso),
+    totalLecciones: Number(totalLecciones),
+    totalInscritos: Number(totalInscritos),
+  };
 }
 
-export function serializarLeccion() {
-  throw new Error('sin implementar');
+export function serializarLeccion(leccion) {
+  const { id, titulo, tipo, orden, contenido, videoUrl, notaMinima } = plano(leccion);
+  return { id, titulo, tipo, orden, contenido, videoUrl, notaMinima };
 }
 
-export function serializarLeccionInstructor() {
-  throw new Error('sin implementar');
+export function serializarLeccionInstructor(leccion) {
+  const { totalPreguntas, rendida } = plano(leccion);
+  return {
+    ...serializarLeccion(leccion),
+    totalPreguntas: Number(totalPreguntas),
+    rendida: Boolean(rendida),
+  };
 }

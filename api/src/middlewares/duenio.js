@@ -1,17 +1,60 @@
-function sinImplementar() {
-  return () => {
-    throw new Error('sin implementar');
+import { AppError } from '../errors/AppError.js';
+import { errorNoAutenticado, errorSinPermiso } from '../errors/auth.js';
+import { crearRepositorioCursos } from '../modules/cursos/cursos.repository.js';
+import { crearRepositorioLecciones } from '../modules/lecciones/lecciones.repository.js';
+import { crearRepositorioPreguntas } from '../modules/preguntas/preguntas.repository.js';
+
+function crearCargador(nombre, { cargar, mensajeNoEncontrado, recursos }) {
+  return async (req, _res, next) => {
+    const id = req.validado?.params?.id;
+    if (id === undefined) {
+      throw new Error(`${nombre} necesita validar({ params: esquemaParamsId }) antes en la ruta`);
+    }
+    if (!req.usuario) {
+      throw errorNoAutenticado();
+    }
+
+    const recurso = await cargar(id);
+    if (!recurso) {
+      throw new AppError(404, 'NO_ENCONTRADO', mensajeNoEncontrado);
+    }
+    const encontrados = recursos(recurso);
+    if (encontrados.curso.instructorId !== req.usuario.id) {
+      throw errorSinPermiso();
+    }
+
+    Object.assign(req, encontrados);
+    next();
   };
 }
 
-export function cargarCursoPropio() {
-  return sinImplementar();
+export function cargarCursoPropio({ modelos }) {
+  const cursos = crearRepositorioCursos(modelos);
+  return crearCargador('cargarCursoPropio', {
+    cargar: cursos.buscarCursoPorId,
+    mensajeNoEncontrado: 'Curso no encontrado',
+    recursos: (curso) => ({ curso }),
+  });
 }
 
-export function cargarLeccionPropia() {
-  return sinImplementar();
+export function cargarLeccionPropia({ modelos }) {
+  const lecciones = crearRepositorioLecciones(modelos);
+  return crearCargador('cargarLeccionPropia', {
+    cargar: lecciones.buscarLeccionConCurso,
+    mensajeNoEncontrado: 'Lección no encontrada',
+    recursos: (leccion) => ({ leccion, curso: leccion.curso }),
+  });
 }
 
-export function cargarPreguntaPropia() {
-  return sinImplementar();
+export function cargarPreguntaPropia({ modelos }) {
+  const preguntas = crearRepositorioPreguntas(modelos);
+  return crearCargador('cargarPreguntaPropia', {
+    cargar: preguntas.buscarPreguntaConCurso,
+    mensajeNoEncontrado: 'Pregunta no encontrada',
+    recursos: (pregunta) => ({
+      pregunta,
+      leccion: pregunta.leccion,
+      curso: pregunta.leccion.curso,
+    }),
+  });
 }
