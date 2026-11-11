@@ -1,5 +1,6 @@
 import { crearApp } from '../src/app.js';
 import { cargarConfig } from '../src/config/index.js';
+import { crearConexion } from '../src/db/sequelize.js';
 
 export const envDePrueba = Object.freeze({
   NODE_ENV: 'test',
@@ -10,5 +11,14 @@ export const envDePrueba = Object.freeze({
 });
 
 export function crearAppDePrueba() {
-  return crearApp(cargarConfig(envDePrueba));
+  const config = cargarConfig(envDePrueba);
+  const { modelos } = crearConexion(config.baseDatosUrl);
+  return crearApp(config, { modelos });
+}
+
+export function crearAppConBase() {
+  const config = cargarConfig({ ...envDePrueba, DATABASE_URL: process.env.DATABASE_URL });
+  const { sequelize, modelos } = crearConexion(config.baseDatosUrl);
+  const app = crearApp(config, { modelos });
+  return { app, config, modelos, cerrar: () => sequelize.close() };
 }

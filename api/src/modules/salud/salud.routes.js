@@ -1,7 +1,11 @@
 import { Router } from 'express';
 
-export const rutasSalud = Router();
+export function crearRutasSalud() {
+  const rutas = Router();
 
-rutasSalud.get('/health', (_req, res) => {
-  res.json({ status: 'ok' });
-});
+  rutas.get('/health', (_req, res) => {
+    res.json({ status: 'ok' });
+  });
+
+  return rutas;
+}

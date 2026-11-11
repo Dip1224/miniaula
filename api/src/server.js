@@ -1,5 +1,6 @@
 import { crearApp } from './app.js';
 import { cargarConfig } from './config/index.js';
+import { crearConexion } from './db/sequelize.js';
 
 function cargarConfigOSalir() {
   try {
@@ -11,7 +12,8 @@ function cargarConfigOSalir() {
 }
 
 const config = cargarConfigOSalir();
-const app = crearApp(config);
+const { modelos } = crearConexion(config.baseDatosUrl);
+const app = crearApp(config, { modelos });
 
 app.listen(config.puerto, (error) => {
   if (error) {
