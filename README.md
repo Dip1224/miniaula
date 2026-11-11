@@ -31,24 +31,123 @@ miniaula/
 
 ## Cómo levantar
 
-> Se completa durante el proyecto. El objetivo es que todo levante con un solo comando, sin instalar nada más que
-> Docker:
+**Requisito:** solo [Docker](https://docs.docker.com/get-docker/) con Docker Compose (Docker Desktop en Windows y
+macOS). No hace falta instalar Node.js ni PostgreSQL.
 
 ```bash
+git clone https://github.com/Dip1224/miniaula.git
+cd miniaula
 docker compose up --build
 ```
 
+La primera vez tarda unos minutos (descarga imágenes e instala dependencias). Cuando termina:
+
+| Servicio | Dirección |
+|---|---|
+| Web | http://localhost:8080 (la página de inicio muestra "API OK") |
+| API | http://localhost:3000/api/health → `{"status":"ok"}` |
+| Base de datos | `127.0.0.1:15432` (solo desde tu máquina) |
+
+No hace falta crear un `.env`: `docker-compose.yml` trae valores por defecto para todo. Al arrancar, la API aplica las
+migraciones y carga los usuarios de prueba si la base está vacía.
+
+```bash
+docker compose down       # detiene todo; los datos se conservan
+docker compose up         # vuelve a levantar sin reconstruir
+docker compose down -v    # detiene todo y BORRA los datos (al volver a levantar se cargan de nuevo los de prueba)
+```
+
+> En el log de la API aparece `.env not found. Continuing without it.`: es un aviso, no un error. En Docker las
+> variables llegan desde `docker-compose.yml`.
+
+### Si un puerto está ocupado
+
+Crea un archivo `.env` en la raíz (puedes copiar `.env.example`) y cambia solo el puerto que choca, por ejemplo:
+
+```bash
+API_PORT=3100
+WEB_PORT=8180
+```
+
+Lo mismo vale para la base con `DB_HOST_PORT` (por ejemplo `DB_HOST_PORT=25432`; si además corres la API o los tests
+sin Docker, cambia el mismo puerto en `api/.env`). En Windows, un error como
+"bind: An attempt was made to access a socket in a way forbidden by its access permissions" significa que el
+sistema reservó ese puerto: elige otro.
+
+Después vuelve a construir con `docker compose up --build`. La web se compila apuntando al puerto nuevo de la API y
+CORS acepta el puerto nuevo de la web; no hay que cambiar nada más.
+
 ## Variables de entorno
 
-> Se completa durante el proyecto. La lista está en `.env.example`.
+Las de la raíz las lee `docker-compose.yml`. Todas tienen un valor por defecto, así que el `.env` es opcional.
+
+| Variable | Por defecto | Para qué |
+|---|---|---|
+| `POSTGRES_USER` / `POSTGRES_PASSWORD` / `POSTGRES_DB` | `miniaula` / `miniaula` / `miniaula` | Usuario, contraseña y nombre de la base |
+| `DB_HOST_PORT` | `15432` | Puerto de la base en tu máquina (no se usa 5432 para no chocar con otro Postgres, ni uno alto que Windows pueda reservar) |
+| `API_PORT` | `3000` | Puerto de la API en tu máquina |
+| `WEB_PORT` | `8080` | Puerto de la web en tu máquina |
+| `JWT_SECRET` | un valor de desarrollo | Firma de los tokens. **En un despliegue real se cambia** por uno propio de al menos 32 caracteres |
+| `JWT_EXPIRES_IN` | `1d` | Duración de la sesión |
+| `LOG_LEVEL` | `info` | Detalle de los logs de la API |
+| `CORS_ORIGIN` | la web en `WEB_PORT` y Vite en `5173` | Orígenes que pueden llamar a la API |
+| `VITE_API_URL` | `http://localhost:${API_PORT}/api` | URL de la API **vista desde el navegador**; se fija al compilar la web |
+
+Para trabajar sin Docker hay dos archivos más: `api/.env.example` (con `DATABASE_URL` y `DATABASE_URL_TEST`) y
+`web/.env.example` (con `VITE_API_URL`). El `.env` real nunca se sube al repositorio.
+
+## Desarrollo sin Docker (API y web)
+
+Requiere Node.js 24 o más nuevo. La base sigue corriendo en Docker:
+
+```bash
+docker compose up -d db
+
+cd api
+npm ci
+cp .env.example .env      # cambia JWT_SECRET por uno propio
+npm run db:migrate
+npm run db:seed
+npm run dev               # http://localhost:3000/api/health
+
+cd ../web
+npm ci
+cp .env.example .env
+npm run dev               # http://localhost:5173
+```
+
+## Tests
+
+Los tests de la API usan su **propia base**, `miniaula_test`, que se crea sola la primera vez. Nunca tocan la base de
+desarrollo: si `DATABASE_URL_TEST` falta, no termina en `_test`, no es local o apunta a la misma base que
+`DATABASE_URL`, los tests no arrancan.
+
+```bash
+docker compose up -d db
+cd api
+cp .env.example .env      # si todavía no lo tienes
+npm test
+npm run lint
+```
+
+En la web: `npm run lint` y `npm run build` dentro de `web/`.
 
 ## Usuarios de prueba
 
-> Se completa durante el proyecto.
+Se cargan solos la primera vez que arranca la API (o con `npm run db:seed`), solo si la base está vacía:
+
+| Rol | Email | Contraseña |
+|---|---|---|
+| Instructor | `instructor@miniaula.test` | `MiniAula2026!` |
+| Estudiante | `estudiante@miniaula.test` | `MiniAula2026!` |
+
+Las contraseñas se guardan con bcrypt.
 
 ## Documentación de la API
 
-> Se completa durante el proyecto: Swagger en `/api/docs`.
+Todas las rutas usan el prefijo `/api`. Los errores siempre tienen la forma
+`{ "error": { "code", "message", "details" } }`. La documentación completa con Swagger en `/api/docs` se agrega
+junto con los endpoints.
 
 ## Decisiones de producto
 
