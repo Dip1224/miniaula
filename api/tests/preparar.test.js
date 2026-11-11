@@ -24,7 +24,10 @@ describe('comandoDeMigraciones', () => {
     const { argumentos } = comandoDeMigraciones();
 
     expect(argumentos).toContain('db:migrate');
-    expect(argumentos).toContain('--config');
-    expect(existsSync(path.join(RAIZ_API, argumentos[1]))).toBe(true);
+    const configuracion = argumentos[argumentos.indexOf('--config') + 1];
+    expect(configuracion).toBe('src/config/database.cjs');
+    const cli = argumentos.find((argumento) => argumento.includes('sequelize-cli'));
+    expect(existsSync(path.join(RAIZ_API, cli))).toBe(true);
+    expect(existsSync(path.join(RAIZ_API, configuracion))).toBe(true);
   });
 });
