@@ -13,14 +13,16 @@ const TOTALES_DEL_CURSO = [
 
 export function crearRepositorioCursos({ Curso }) {
   return {
+    enTransaccion: (trabajo) => Curso.sequelize.transaction(trabajo),
+
     buscarCursoPorId: (id) => Curso.findByPk(id),
 
-    buscarCursoConTotales: (id) =>
-      Curso.findByPk(id, { attributes: { include: TOTALES_DEL_CURSO } }),
+    buscarCursoConTotales: (id, transaction) =>
+      Curso.findByPk(id, { attributes: { include: TOTALES_DEL_CURSO }, transaction }),
 
     crear: (datos) => Curso.create(datos),
 
-    actualizar: (curso, datos) => curso.update(datos),
+    actualizar: (curso, datos, transaction) => curso.update(datos, { transaction }),
 
     listarDelInstructor: ({ instructorId, estado, offset, limit }) => {
       const where = estado ? { instructorId, estado } : { instructorId };

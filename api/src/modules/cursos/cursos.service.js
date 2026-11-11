@@ -11,8 +11,8 @@ export function crearServicioCursos(modelos) {
   const cursos = crearRepositorioCursos(modelos);
   const lecciones = crearRepositorioLecciones(modelos);
 
-  async function cursoConTotales(id) {
-    const curso = await cursos.buscarCursoConTotales(id);
+  async function cursoConTotales(id, transaction) {
+    const curso = await cursos.buscarCursoConTotales(id, transaction);
     if (!curso) {
       throw errorNoEncontrado(MENSAJE_CURSO_NO_ENCONTRADO);
     }
@@ -30,8 +30,10 @@ export function crearServicioCursos(modelos) {
     },
 
     async actualizar(curso, datos) {
-      await cursos.actualizar(curso, datos);
-      return serializarCursoInstructor(await cursoConTotales(curso.id));
+      return cursos.enTransaccion(async (transaction) => {
+        await cursos.actualizar(curso, datos, transaction);
+        return serializarCursoInstructor(await cursoConTotales(curso.id, transaction));
+      });
     },
 
     async listarDelInstructor(instructorId, { page, limit, estado }) {
@@ -50,6 +52,7 @@ export function crearServicioCursos(modelos) {
       ]);
       return {
         ...serializarCursoInstructor(curso),
+        totalLecciones: filas.length,
         lecciones: filas.map(serializarLeccionInstructor),
       };
     },

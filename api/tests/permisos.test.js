@@ -10,15 +10,11 @@ afterAll(async () => {
   await cerrar();
 });
 
-const cursoValido = {
-  titulo: 'Node desde cero',
-  categoria: 'programacion',
-  nivel: 'basico',
-};
+const cuerpoInvalido = {};
 
 const ENDPOINTS = [
-  { metodo: 'post', ruta: () => '/api/cursos', body: cursoValido },
-  { metodo: 'put', ruta: (id) => `/api/cursos/${id}`, body: cursoValido, conId: true },
+  { metodo: 'post', ruta: () => '/api/cursos', body: cuerpoInvalido },
+  { metodo: 'put', ruta: (id) => `/api/cursos/${id}`, body: cuerpoInvalido, conId: true },
   { metodo: 'get', ruta: () => '/api/instructor/cursos' },
   { metodo: 'get', ruta: (id) => `/api/instructor/cursos/${id}`, conId: true },
 ];
@@ -40,8 +36,9 @@ async function escenario() {
 
 describe.each(ENDPOINTS.map((endpoint) => [nombre(endpoint), endpoint]))('%s', (_n, endpoint) => {
   const conId = endpoint.conId ? it : () => {};
+  const aunque = endpoint.body ? ', aunque el body sea inválido' : '';
 
-  it('sin token responde 401', async () => {
+  it(`sin token responde 401${aunque}`, async () => {
     const { curso } = await escenario();
 
     const respuesta = await pedir(endpoint, curso.id);
@@ -49,7 +46,7 @@ describe.each(ENDPOINTS.map((endpoint) => [nombre(endpoint), endpoint]))('%s', (
     expect(respuesta.status).toBe(401);
   });
 
-  it('un estudiante recibe 403', async () => {
+  it(`un estudiante recibe 403${aunque}`, async () => {
     const { curso, estudiante } = await escenario();
 
     const respuesta = await pedir(endpoint, curso.id, cabeceraDe(estudiante, config));
@@ -58,7 +55,7 @@ describe.each(ENDPOINTS.map((endpoint) => [nombre(endpoint), endpoint]))('%s', (
     expect(respuesta.body.error.code).toBe('SIN_PERMISO');
   });
 
-  conId('un instructor ajeno recibe 403', async () => {
+  conId(`un instructor ajeno recibe 403${aunque}`, async () => {
     const { curso, ajeno } = await escenario();
 
     const respuesta = await pedir(endpoint, curso.id, cabeceraDe(ajeno, config));
@@ -67,7 +64,7 @@ describe.each(ENDPOINTS.map((endpoint) => [nombre(endpoint), endpoint]))('%s', (
     expect(respuesta.body.error.code).toBe('SIN_PERMISO');
   });
 
-  conId('un id inexistente responde 404', async () => {
+  conId(`un id inexistente responde 404${aunque}`, async () => {
     const { duenio } = await escenario();
 
     const respuesta = await pedir(endpoint, 999999, cabeceraDe(duenio, config));
@@ -79,10 +76,10 @@ describe.each(ENDPOINTS.map((endpoint) => [nombre(endpoint), endpoint]))('%s', (
     });
   });
 
-  conId('un id "abc" responde 400', async () => {
-    const { duenio } = await escenario();
+  conId('un id "abc" responde 400 antes de mirar el dueño o el body', async () => {
+    const { ajeno } = await escenario();
 
-    const respuesta = await pedir(endpoint, 'abc', cabeceraDe(duenio, config));
+    const respuesta = await pedir(endpoint, 'abc', cabeceraDe(ajeno, config));
 
     expect(respuesta.status).toBe(400);
     expect(respuesta.body.error.details).toEqual([{ campo: 'id', mensaje: expect.any(String) }]);

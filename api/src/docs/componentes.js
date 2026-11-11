@@ -1,7 +1,7 @@
 import { CATEGORIAS, ESTADOS_CURSO, NIVELES, TIPOS_LECCION } from '../utils/catalogos.js';
 
-const error = (code, message) => ({
-  description: message,
+const error = (code, message, description = message) => ({
+  description,
   content: {
     'application/json': {
       schema: { $ref: '#/components/schemas/Error' },
@@ -158,6 +158,10 @@ export const componentes = {
     },
     NoAutenticado: error('NO_AUTENTICADO', 'Se requiere iniciar sesión'),
     SinPermiso: error('SIN_PERMISO', 'No tienes permiso para esta acción'),
-    NoEncontrado: error('NO_ENCONTRADO', 'Curso no encontrado'),
+    NoEncontrado: error(
+      'NO_ENCONTRADO',
+      'Curso no encontrado',
+      'El recurso no existe; `message` dice cuál',
+    ),
   },
 };
