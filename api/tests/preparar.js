@@ -26,7 +26,13 @@ async function crearBaseSiFalta(urlPruebas) {
 
 export function comandoDeMigraciones() {
   const { scripts } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
-  const [programa, ...argumentos] = scripts['db:migrate'].trim().split(/\s+/);
+  const script = scripts['db:migrate'].trim();
+  if (/["'`$&|;<>]/.test(script)) {
+    throw new Error(
+      'El script db:migrate tiene que ser un solo comando de node, sin comillas ni operadores',
+    );
+  }
+  const [programa, ...argumentos] = script.split(/\s+/);
   if (programa !== 'node') {
     throw new Error('El script db:migrate tiene que empezar con "node"');
   }
@@ -43,7 +49,7 @@ function aplicarMigraciones() {
     execFileSync(archivo, argumentos, opciones);
   } catch (error) {
     throw new Error(
-      `No se pudieron aplicar las migraciones en la base de pruebas:\n${error.stdout}`,
+      `No se pudieron aplicar las migraciones en la base de pruebas:\n${error.message}\n${error.stdout ?? ''}`,
       { cause: error },
     );
   }
