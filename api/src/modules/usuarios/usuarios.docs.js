@@ -1,0 +1,32 @@
+const json = (schema) => ({ content: { 'application/json': { schema } } });
+
+const ref = (nombre) => ({ $ref: `#/components/schemas/${nombre}` });
+
+const respuesta = (nombre) => ({ $ref: `#/components/responses/${nombre}` });
+
+export const paths = {
+  '/users/me': {
+    get: {
+      tags: ['Perfil'],
+      summary: 'Obtiene el perfil propio',
+      security: [{ bearerAuth: [] }],
+      responses: {
+        200: { description: 'Perfil del usuario autenticado', ...json(ref('Usuario')) },
+        401: respuesta('NoAutenticado'),
+      },
+    },
+    put: {
+      tags: ['Perfil'],
+      summary: 'Edita el nombre y/o la contraseña propios',
+      description:
+        'El email y el rol no se editan. Para cambiar la contraseña hay que enviar también la actual.',
+      security: [{ bearerAuth: [] }],
+      requestBody: { required: true, ...json(ref('PerfilEntrada')) },
+      responses: {
+        200: { description: 'Perfil actualizado', ...json(ref('Usuario')) },
+        400: respuesta('Validacion'),
+        401: respuesta('PasswordActualInvalida'),
+      },
+    },
+  },
+};
