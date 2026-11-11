@@ -1,3 +1,4 @@
+import { MAXIMO_LECCIONES_POR_CURSO } from '../utils/catalogos.js';
 import { AppError } from './AppError.js';
 
 function reglaDeNegocio(code, message) {
@@ -23,6 +24,24 @@ export function errorCursoConAvance() {
   return reglaDeNegocio(
     'CURSO_CON_AVANCE',
     'El curso tiene estudiantes inscritos: no se pueden eliminar ni reordenar lecciones',
+  );
+}
+
+export function errorCuestionarioRendido() {
+  return reglaDeNegocio(
+    'CURSO_CON_AVANCE',
+    'Este cuestionario ya fue rendido: no se puede cambiar su nota mínima',
+  );
+}
+
+export function errorTipoNoEditable() {
+  return reglaDeNegocio('TIPO_NO_EDITABLE', 'El tipo de una lección no se puede cambiar');
+}
+
+export function errorLimiteDeLecciones() {
+  return reglaDeNegocio(
+    'LIMITE_DE_LECCIONES',
+    `Un curso puede tener hasta ${MAXIMO_LECCIONES_POR_CURSO} lecciones`,
   );
 }
 

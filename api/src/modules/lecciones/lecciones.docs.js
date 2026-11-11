@@ -1,0 +1,68 @@
+const seguridad = [{ bearerAuth: [] }];
+
+const parametroId = (description) => ({
+  name: 'id',
+  in: 'path',
+  required: true,
+  description,
+  schema: { type: 'integer', minimum: 1, maximum: 2147483647 },
+});
+
+const json = (schema) => ({ content: { 'application/json': { schema } } });
+
+const ref = (nombre) => ({ $ref: `#/components/schemas/${nombre}` });
+
+const respuesta = (nombre) => ({ $ref: `#/components/responses/${nombre}` });
+
+const erroresConId = {
+  400: respuesta('Validacion'),
+  401: respuesta('NoAutenticado'),
+  403: respuesta('SinPermiso'),
+  404: respuesta('NoEncontrado'),
+  422: respuesta('ReglaDeNegocio'),
+};
+
+export const paths = {
+  '/cursos/{id}/lecciones': {
+    post: {
+      tags: ['Lecciones del instructor'],
+      summary: 'Agrega una lección al final de un curso propio',
+      description:
+        'El servidor pone el `orden` (la última + 1). Un curso tiene como máximo 100 lecciones (`LIMITE_DE_LECCIONES`). Si el curso tiene inscritos que lo habían terminado, vuelven a quedar en curso.',
+      security: seguridad,
+      parameters: [parametroId('Id del curso')],
+      requestBody: { required: true, ...json(ref('LeccionEntrada')) },
+      responses: {
+        201: { description: 'Lección creada', ...json(ref('LeccionInstructor')) },
+        ...erroresConId,
+      },
+    },
+  },
+  '/lecciones/{id}': {
+    put: {
+      tags: ['Lecciones del instructor'],
+      summary: 'Edita una lección propia',
+      description:
+        'Reemplaza sus campos. El tipo no se cambia (`TIPO_NO_EDITABLE`). La nota mínima de un cuestionario ya rendido no se cambia (`CURSO_CON_AVANCE`); el título sí.',
+      security: seguridad,
+      parameters: [parametroId('Id de la lección')],
+      requestBody: { required: true, ...json(ref('LeccionEntrada')) },
+      responses: {
+        200: { description: 'Lección editada', ...json(ref('LeccionInstructor')) },
+        ...erroresConId,
+      },
+    },
+    delete: {
+      tags: ['Lecciones del instructor'],
+      summary: 'Borra una lección propia',
+      description:
+        'Las siguientes bajan un lugar. Con estudiantes inscritos responde `CURSO_CON_AVANCE`; la única lección de un curso publicado o archivado responde `CURSO_SIN_LECCIONES`.',
+      security: seguridad,
+      parameters: [parametroId('Id de la lección')],
+      responses: {
+        204: { description: 'Lección borrada' },
+        ...erroresConId,
+      },
+    },
+  },
+};

@@ -5,3 +5,4 @@ export function errorNoEncontrado(mensaje) {
 }
 
 export const MENSAJE_CURSO_NO_ENCONTRADO = 'Curso no encontrado';
+export const MENSAJE_LECCION_NO_ENCONTRADA = 'Lección no encontrada';

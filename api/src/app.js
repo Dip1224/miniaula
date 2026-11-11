@@ -7,6 +7,7 @@ import { errores } from './middlewares/errores.js';
 import { crearLimiteLogin } from './middlewares/limiteLogin.js';
 import { noEncontrado } from './middlewares/noEncontrado.js';
 import { crearRutasCursos } from './modules/cursos/cursos.routes.js';
+import { crearRutasLecciones } from './modules/lecciones/lecciones.routes.js';
 import { crearRutasSalud } from './modules/salud/salud.routes.js';
 
 export function crearApp(config, { modelos } = {}) {
@@ -34,6 +35,7 @@ export function crearApp(config, { modelos } = {}) {
   app.use('/api', crearRutasDocs());
   app.use('/api', crearRutasSalud(dependencias));
   app.use('/api', crearRutasCursos(dependencias));
+  app.use('/api', crearRutasLecciones(dependencias));
 
   app.use(noEncontrado);
   app.use(errores);

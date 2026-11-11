@@ -153,6 +153,46 @@ export const componentes = {
         },
       },
     },
+    LeccionContenidoEntrada: {
+      type: 'object',
+      required: ['tipo', 'titulo', 'contenido'],
+      additionalProperties: false,
+      properties: {
+        tipo: { type: 'string', const: 'contenido' },
+        titulo: { type: 'string', minLength: 3, maxLength: 120, example: 'Qué es Node' },
+        contenido: { type: 'string', minLength: 1, maxLength: 20000 },
+        videoUrl: {
+          type: ['string', 'null'],
+          format: 'uri',
+          maxLength: 2048,
+          description: 'http o https; vacía o ausente se guarda como null',
+        },
+      },
+    },
+    LeccionCuestionarioEntrada: {
+      type: 'object',
+      required: ['tipo', 'titulo', 'notaMinima'],
+      additionalProperties: false,
+      properties: {
+        tipo: { type: 'string', const: 'cuestionario' },
+        titulo: { type: 'string', minLength: 3, maxLength: 120, example: 'Repaso' },
+        notaMinima: { type: 'integer', minimum: 0, maximum: 100, example: 70 },
+      },
+    },
+    LeccionEntrada: {
+      description: 'Los campos dependen de `tipo`. El `orden` lo pone el servidor.',
+      oneOf: [
+        { $ref: '#/components/schemas/LeccionContenidoEntrada' },
+        { $ref: '#/components/schemas/LeccionCuestionarioEntrada' },
+      ],
+      discriminator: {
+        propertyName: 'tipo',
+        mapping: {
+          contenido: '#/components/schemas/LeccionContenidoEntrada',
+          cuestionario: '#/components/schemas/LeccionCuestionarioEntrada',
+        },
+      },
+    },
     MetaPaginacion: {
       type: 'object',
       required: ['page', 'limit', 'total', 'totalPages'],
