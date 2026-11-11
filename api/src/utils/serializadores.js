@@ -6,6 +6,27 @@ function plano(instancia) {
   return instancia.get?.({ plain: true }) ?? instancia;
 }
 
+function entero(valor, campo) {
+  const numero = Number(valor);
+  if (
+    valor === null ||
+    valor === undefined ||
+    valor === '' ||
+    !Number.isInteger(numero) ||
+    numero < 0
+  ) {
+    throw new Error(`${campo} tiene que llegar calculado como entero no negativo; llegó ${valor}`);
+  }
+  return numero;
+}
+
+function booleano(valor, campo) {
+  if (typeof valor !== 'boolean') {
+    throw new Error(`${campo} tiene que llegar calculado como booleano; llegó ${valor}`);
+  }
+  return valor;
+}
+
 export function serializarUsuario(usuario) {
   const { id, nombre, email, rol, creadoEn } = plano(usuario);
   return { id, nombre, email, rol, creadoEn: aIso(creadoEn) };
@@ -20,8 +41,8 @@ export function serializarCursoInstructor(curso) {
   const { totalLecciones, totalInscritos } = plano(curso);
   return {
     ...serializarCurso(curso),
-    totalLecciones: Number(totalLecciones),
-    totalInscritos: Number(totalInscritos),
+    totalLecciones: entero(totalLecciones, 'totalLecciones'),
+    totalInscritos: entero(totalInscritos, 'totalInscritos'),
   };
 }
 
@@ -34,7 +55,7 @@ export function serializarLeccionInstructor(leccion) {
   const { totalPreguntas, rendida } = plano(leccion);
   return {
     ...serializarLeccion(leccion),
-    totalPreguntas: Number(totalPreguntas),
-    rendida: Boolean(rendida),
+    totalPreguntas: entero(totalPreguntas, 'totalPreguntas'),
+    rendida: booleano(rendida, 'rendida'),
   };
 }
