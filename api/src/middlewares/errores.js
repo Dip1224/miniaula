@@ -19,9 +19,9 @@ const CONFLICTOS_DE_UNICIDAD = {
 
 const CONFLICTO = { code: 'CONFLICTO', message: 'El recurso ya existe' };
 
-const REGLAS_POR_CLAVE_FORANEA = {
-  inscripciones_curso_fk: errorCursoConInscritos,
-  progresos_leccion_fk: errorCursoConAvance,
+const REGLAS_AL_BORRAR = {
+  inscripciones_curso_fk: { tablaBorrada: 'cursos', regla: errorCursoConInscritos },
+  progresos_leccion_fk: { tablaBorrada: 'lecciones', regla: errorCursoConAvance },
 };
 
 function restriccionDe(err) {
@@ -33,7 +33,8 @@ function conflictoDe(err) {
 }
 
 function reglaDeClaveForanea(err) {
-  return REGLAS_POR_CLAVE_FORANEA[restriccionDe(err)]?.();
+  const entrada = REGLAS_AL_BORRAR[restriccionDe(err)];
+  return entrada && err.table === entrada.tablaBorrada ? entrada.regla() : undefined;
 }
 
 function responder(res, status, code, message, details = null) {
