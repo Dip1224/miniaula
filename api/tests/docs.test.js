@@ -83,6 +83,31 @@ describe('documentación de la API', () => {
     expect(body.components.schemas.CursoInstructor.properties).not.toHaveProperty('instructorId');
   });
 
+  it('documenta los endpoints de lecciones del instructor con todos sus códigos', async () => {
+    const { body } = await request(crearAppDePrueba()).get('/api/openapi.json');
+    const esperados = {
+      '/cursos/{id}/lecciones': { post: ['201', '400', '401', '403', '404', '422'] },
+      '/lecciones/{id}': {
+        put: ['200', '400', '401', '403', '404', '422'],
+        delete: ['204', '400', '401', '403', '404', '422'],
+      },
+    };
+
+    for (const [ruta, metodos] of Object.entries(esperados)) {
+      for (const [metodo, codigos] of Object.entries(metodos)) {
+        const operacion = body.paths[ruta]?.[metodo];
+        expect(operacion, `${metodo} ${ruta}`).toBeDefined();
+        expect(Object.keys(operacion.responses).sort(), `${metodo} ${ruta}`).toEqual(codigos);
+      }
+    }
+    const entrada = body.components.schemas.LeccionEntrada;
+    expect(entrada.oneOf).toHaveLength(2);
+    expect(entrada.discriminator.propertyName).toBe('tipo');
+    expect(body.paths['/cursos/{id}/lecciones'].post.responses['201'].content).toEqual({
+      'application/json': { schema: { $ref: '#/components/schemas/LeccionInstructor' } },
+    });
+  });
+
   it('sirve Swagger UI en /api/docs/', async () => {
     const respuesta = await request(crearAppDePrueba()).get('/api/docs/');
 

@@ -1,7 +1,7 @@
 import request from 'supertest';
 import { afterAll, describe, expect, it } from 'vitest';
 import { crearAppConBase } from './app-de-prueba.js';
-import { crearCurso } from './ayudantes/cursos.js';
+import { crearCurso, crearLeccion } from './ayudantes/cursos.js';
 import { cabeceraDe, crearUsuario } from './ayudantes/sesion.js';
 
 const { app, config, modelos, cerrar } = crearAppConBase();
@@ -11,6 +11,8 @@ afterAll(async () => {
 });
 
 const cuerpoInvalido = {};
+
+const DE_LECCION = { recurso: 'leccion', noEncontrado: 'Lección no encontrada' };
 
 const ENDPOINTS = [
   { metodo: 'post', ruta: () => '/api/cursos', body: cuerpoInvalido },
@@ -24,6 +26,20 @@ const ENDPOINTS = [
     conId: true,
   },
   { metodo: 'delete', ruta: (id) => `/api/cursos/${id}`, conId: true },
+  {
+    metodo: 'post',
+    ruta: (id) => `/api/cursos/${id}/lecciones`,
+    body: cuerpoInvalido,
+    conId: true,
+  },
+  {
+    metodo: 'put',
+    ruta: (id) => `/api/lecciones/${id}`,
+    body: cuerpoInvalido,
+    conId: true,
+    ...DE_LECCION,
+  },
+  { metodo: 'delete', ruta: (id) => `/api/lecciones/${id}`, conId: true, ...DE_LECCION },
 ];
 
 const nombre = ({ metodo, ruta }) => `${metodo.toUpperCase()} ${ruta(':id')}`;
@@ -38,34 +54,45 @@ async function escenario() {
   const ajeno = await crearUsuario(modelos, { rol: 'instructor' });
   const estudiante = await crearUsuario(modelos);
   const curso = await crearCurso(modelos, duenio);
-  return { duenio, ajeno, estudiante, curso };
+  const leccion = await crearLeccion(modelos, curso);
+  return { duenio, ajeno, estudiante, curso, leccion };
 }
+
+const idDe = ({ recurso = 'curso' }, escenarioCreado) => escenarioCreado[recurso].id;
 
 describe.each(ENDPOINTS.map((endpoint) => [nombre(endpoint), endpoint]))('%s', (_n, endpoint) => {
   const conId = endpoint.conId ? it : () => {};
   const aunque = endpoint.body ? ', aunque el body sea inválido' : '';
 
   it(`sin token responde 401${aunque}`, async () => {
-    const { curso } = await escenario();
+    const creado = await escenario();
 
-    const respuesta = await pedir(endpoint, curso.id);
+    const respuesta = await pedir(endpoint, idDe(endpoint, creado));
 
     expect(respuesta.status).toBe(401);
   });
 
   it(`un estudiante recibe 403${aunque}`, async () => {
-    const { curso, estudiante } = await escenario();
+    const creado = await escenario();
 
-    const respuesta = await pedir(endpoint, curso.id, cabeceraDe(estudiante, config));
+    const respuesta = await pedir(
+      endpoint,
+      idDe(endpoint, creado),
+      cabeceraDe(creado.estudiante, config),
+    );
 
     expect(respuesta.status).toBe(403);
     expect(respuesta.body.error.code).toBe('SIN_PERMISO');
   });
 
   conId(`un instructor ajeno recibe 403${aunque}`, async () => {
-    const { curso, ajeno } = await escenario();
+    const creado = await escenario();
 
-    const respuesta = await pedir(endpoint, curso.id, cabeceraDe(ajeno, config));
+    const respuesta = await pedir(
+      endpoint,
+      idDe(endpoint, creado),
+      cabeceraDe(creado.ajeno, config),
+    );
 
     expect(respuesta.status).toBe(403);
     expect(respuesta.body.error.code).toBe('SIN_PERMISO');
@@ -79,7 +106,7 @@ describe.each(ENDPOINTS.map((endpoint) => [nombre(endpoint), endpoint]))('%s', (
     expect(respuesta.status).toBe(404);
     expect(respuesta.body.error).toMatchObject({
       code: 'NO_ENCONTRADO',
-      message: 'Curso no encontrado',
+      message: endpoint.noEncontrado ?? 'Curso no encontrado',
     });
   });
 
