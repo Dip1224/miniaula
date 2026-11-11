@@ -1,5 +1,9 @@
 import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import pg from 'pg';
+
+const RAIZ_API = fileURLToPath(new URL('..', import.meta.url));
 
 async function crearBaseSiFalta(urlPruebas) {
   const url = new URL(urlPruebas);
@@ -20,9 +24,23 @@ async function crearBaseSiFalta(urlPruebas) {
   }
 }
 
+export function comandoDeMigraciones() {
+  const { scripts } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+  const [programa, ...argumentos] = scripts['db:migrate'].trim().split(/\s+/);
+  if (programa !== 'node') {
+    throw new Error('El script db:migrate tiene que empezar con "node"');
+  }
+  return {
+    archivo: process.execPath,
+    argumentos,
+    opciones: { cwd: RAIZ_API, env: process.env, stdio: 'pipe' },
+  };
+}
+
 function aplicarMigraciones() {
+  const { archivo, argumentos, opciones } = comandoDeMigraciones();
   try {
-    execFileSync('npm', ['run', '--silent', 'db:migrate'], { env: process.env, stdio: 'pipe' });
+    execFileSync(archivo, argumentos, opciones);
   } catch (error) {
     throw new Error(
       `No se pudieron aplicar las migraciones en la base de pruebas:\n${error.stdout}`,
