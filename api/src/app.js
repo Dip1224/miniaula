@@ -2,6 +2,7 @@ import cors from 'cors';
 import express from 'express';
 import helmet from 'helmet';
 import { pinoHttp } from 'pino-http';
+import { crearRutasDocs } from './docs/docs.routes.js';
 import { errores } from './middlewares/errores.js';
 import { crearLimiteLogin } from './middlewares/limiteLogin.js';
 import { noEncontrado } from './middlewares/noEncontrado.js';
@@ -20,11 +21,16 @@ export function crearApp(config, { modelos } = {}) {
       redact: ['req.headers.authorization', 'req.headers.cookie'],
     }),
   );
-  app.use(helmet());
+  app.use(
+    helmet({
+      contentSecurityPolicy: { directives: { upgradeInsecureRequests: null } },
+    }),
+  );
   app.use(cors({ origin: [...config.corsOrigenes] }));
   app.use(express.json());
   app.use('/api/auth/login', crearLimiteLogin());
 
+  app.use('/api', crearRutasDocs());
   app.use('/api', crearRutasSalud(dependencias));
 
   app.use(noEncontrado);

@@ -146,8 +146,13 @@ Las contraseñas se guardan con bcrypt.
 ## Documentación de la API
 
 Todas las rutas usan el prefijo `/api`. Los errores siempre tienen la forma
-`{ "error": { "code", "message", "details" } }`. La documentación completa con Swagger en `/api/docs` se agrega
-junto con los endpoints.
+`{ "error": { "code", "message", "details" } }`.
+
+- **Swagger UI:** http://localhost:3000/api/docs (se puede probar cada endpoint con "Try it out"; para los que piden
+  sesión, el botón "Authorize" recibe el token).
+- **Especificación OpenAPI en JSON:** http://localhost:3000/api/openapi.json (se puede importar en Postman).
+
+Cada endpoint nuevo se documenta en el mismo cambio que lo agrega.
 
 ## Decisiones de producto
 
