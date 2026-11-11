@@ -211,6 +211,12 @@ describe('lecciones', () => {
       { tipo: 'contenido', notaMinima: 50 },
       'lecciones_nota_solo_cuestionario',
     ],
+    [
+      'un cuestionario sin nota mínima',
+      1,
+      { tipo: 'cuestionario' },
+      'lecciones_cuestionario_con_nota',
+    ],
   ])('rechaza %s', async (_caso, orden, opciones, constraint) => {
     const cursoId = await crearCurso(await crearUsuario());
 
@@ -220,10 +226,13 @@ describe('lecciones', () => {
     });
   });
 
-  it('permite un cuestionario sin nota mínima todavía', async () => {
+  it('acepta un cuestionario con nota mínima y una lección de contenido sin ella', async () => {
     const cursoId = await crearCurso(await crearUsuario());
 
-    await expect(crearLeccion(cursoId, 1, { tipo: 'cuestionario' })).resolves.toBeTypeOf('number');
+    await expect(
+      crearLeccion(cursoId, 1, { tipo: 'cuestionario', notaMinima: 0 }),
+    ).resolves.toBeTypeOf('number');
+    await expect(crearLeccion(cursoId, 2)).resolves.toBeTypeOf('number');
   });
 });
 

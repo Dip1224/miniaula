@@ -216,6 +216,32 @@ describe('violación de clave foránea al borrar', () => {
     });
   });
 
+  it('una inscripción en un curso que ya no existe responde 500, no CURSO_CON_INSCRITOS', async () => {
+    const estudiante = await crearUsuarioDePrueba(modelos);
+
+    const respuesta = await request(
+      crearAppQueLanza(() =>
+        modelos.Inscripcion.create({ estudianteId: estudiante.id, cursoId: 999999 }),
+      ),
+    ).post('/accion');
+
+    expect(respuesta.status).toBe(500);
+    expect(respuesta.body.error.code).toBe('ERROR_INTERNO');
+  });
+
+  it('un progreso de una lección que ya no existe responde 500, no CURSO_CON_AVANCE', async () => {
+    const { inscripcion } = await cursoConInscrito();
+
+    const respuesta = await request(
+      crearAppQueLanza(() =>
+        modelos.Progreso.create({ inscripcionId: inscripcion.id, leccionId: 999999 }),
+      ),
+    ).post('/accion');
+
+    expect(respuesta.status).toBe(500);
+    expect(respuesta.body.error.code).toBe('ERROR_INTERNO');
+  });
+
   it('una clave foránea que no está en la tabla sigue respondiendo 500', async () => {
     const { instructor } = await cursoConInscrito();
 
