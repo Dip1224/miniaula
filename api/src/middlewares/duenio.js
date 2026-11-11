@@ -1,5 +1,5 @@
-import { AppError } from '../errors/AppError.js';
 import { errorNoAutenticado, errorSinPermiso } from '../errors/auth.js';
+import { errorNoEncontrado, MENSAJE_CURSO_NO_ENCONTRADO } from '../errors/recursos.js';
 import { crearRepositorioCursos } from '../modules/cursos/cursos.repository.js';
 import { crearRepositorioLecciones } from '../modules/lecciones/lecciones.repository.js';
 import { crearRepositorioPreguntas } from '../modules/preguntas/preguntas.repository.js';
@@ -16,7 +16,7 @@ function crearCargador(nombre, { cargar, mensajeNoEncontrado, recursos }) {
 
     const recurso = await cargar(id);
     if (!recurso) {
-      throw new AppError(404, 'NO_ENCONTRADO', mensajeNoEncontrado);
+      throw errorNoEncontrado(mensajeNoEncontrado);
     }
     const encontrados = recursos(recurso);
     if (encontrados.curso.instructorId !== req.usuario.id) {
@@ -32,7 +32,7 @@ export function cargarCursoPropio({ modelos }) {
   const cursos = crearRepositorioCursos(modelos);
   return crearCargador('cargarCursoPropio', {
     cargar: cursos.buscarCursoPorId,
-    mensajeNoEncontrado: 'Curso no encontrado',
+    mensajeNoEncontrado: MENSAJE_CURSO_NO_ENCONTRADO,
     recursos: (curso) => ({ curso }),
   });
 }

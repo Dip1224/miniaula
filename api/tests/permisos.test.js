@@ -39,6 +39,8 @@ async function escenario() {
 }
 
 describe.each(ENDPOINTS.map((endpoint) => [nombre(endpoint), endpoint]))('%s', (_n, endpoint) => {
+  const conId = endpoint.conId ? it : () => {};
+
   it('sin token responde 401', async () => {
     const { curso } = await escenario();
 
@@ -56,7 +58,7 @@ describe.each(ENDPOINTS.map((endpoint) => [nombre(endpoint), endpoint]))('%s', (
     expect(respuesta.body.error.code).toBe('SIN_PERMISO');
   });
 
-  it.runIf(endpoint.conId)('un instructor ajeno recibe 403', async () => {
+  conId('un instructor ajeno recibe 403', async () => {
     const { curso, ajeno } = await escenario();
 
     const respuesta = await pedir(endpoint, curso.id, cabeceraDe(ajeno, config));
@@ -65,7 +67,7 @@ describe.each(ENDPOINTS.map((endpoint) => [nombre(endpoint), endpoint]))('%s', (
     expect(respuesta.body.error.code).toBe('SIN_PERMISO');
   });
 
-  it.runIf(endpoint.conId)('un id inexistente responde 404', async () => {
+  conId('un id inexistente responde 404', async () => {
     const { duenio } = await escenario();
 
     const respuesta = await pedir(endpoint, 999999, cabeceraDe(duenio, config));
@@ -77,7 +79,7 @@ describe.each(ENDPOINTS.map((endpoint) => [nombre(endpoint), endpoint]))('%s', (
     });
   });
 
-  it.runIf(endpoint.conId)('un id "abc" responde 400', async () => {
+  conId('un id "abc" responde 400', async () => {
     const { duenio } = await escenario();
 
     const respuesta = await pedir(endpoint, 'abc', cabeceraDe(duenio, config));

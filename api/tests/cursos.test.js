@@ -295,6 +295,7 @@ describe('GET /api/instructor/cursos/:id', () => {
       mejorNota: 40,
     });
     await modelos.Progreso.create({ inscripcionId: inscripcion.id, leccionId: segunda.id });
+    await modelos.Leccion.sequelize.query('ANALYZE lecciones');
 
     const respuesta = await request(app)
       .get(`/api/instructor/cursos/${curso.id}`)

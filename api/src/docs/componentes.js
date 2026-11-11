@@ -1,3 +1,5 @@
+import { CATEGORIAS, ESTADOS_CURSO, NIVELES, TIPOS_LECCION } from '../utils/catalogos.js';
+
 const error = (code, message) => ({
   description: message,
   content: {
@@ -7,6 +9,24 @@ const error = (code, message) => ({
     },
   },
 });
+
+const camposCurso = {
+  id: { type: 'integer', example: 1 },
+  titulo: { type: 'string', minLength: 3, maxLength: 120, example: 'Node desde cero' },
+  descripcion: { type: ['string', 'null'], maxLength: 2000, example: 'Un curso corto' },
+  categoria: { type: 'string', enum: [...CATEGORIAS] },
+  nivel: { type: 'string', enum: [...NIVELES] },
+  estado: { type: 'string', enum: [...ESTADOS_CURSO] },
+  creadoEn: { type: 'string', format: 'date-time' },
+  totalLecciones: { type: 'integer', example: 3 },
+  totalInscritos: { type: 'integer', example: 0 },
+};
+
+const CursoInstructor = {
+  type: 'object',
+  required: Object.keys(camposCurso),
+  properties: camposCurso,
+};
 
 export const componentes = {
   securitySchemes: {
@@ -58,6 +78,57 @@ export const componentes = {
         usuario: { $ref: '#/components/schemas/Usuario' },
       },
     },
+    CursoEntrada: {
+      type: 'object',
+      required: ['titulo', 'categoria', 'nivel'],
+      additionalProperties: false,
+      properties: {
+        titulo: camposCurso.titulo,
+        descripcion: {
+          ...camposCurso.descripcion,
+          description: 'Vacía o ausente se guarda como null',
+        },
+        categoria: camposCurso.categoria,
+        nivel: camposCurso.nivel,
+      },
+    },
+    CursoInstructor,
+    CursoInstructorDetalle: {
+      type: 'object',
+      required: [...CursoInstructor.required, 'lecciones'],
+      properties: {
+        ...camposCurso,
+        lecciones: { type: 'array', items: { $ref: '#/components/schemas/LeccionInstructor' } },
+      },
+    },
+    LeccionInstructor: {
+      type: 'object',
+      required: [
+        'id',
+        'titulo',
+        'tipo',
+        'orden',
+        'contenido',
+        'videoUrl',
+        'notaMinima',
+        'totalPreguntas',
+        'rendida',
+      ],
+      properties: {
+        id: { type: 'integer', example: 1 },
+        titulo: { type: 'string', example: 'Qué es Node' },
+        tipo: { type: 'string', enum: [...TIPOS_LECCION] },
+        orden: { type: 'integer', minimum: 1, example: 1 },
+        contenido: { type: ['string', 'null'] },
+        videoUrl: { type: ['string', 'null'], format: 'uri' },
+        notaMinima: { type: ['integer', 'null'], minimum: 0, maximum: 100 },
+        totalPreguntas: { type: 'integer', example: 0 },
+        rendida: {
+          type: 'boolean',
+          description: 'Algún estudiante ya rindió este cuestionario',
+        },
+      },
+    },
     MetaPaginacion: {
       type: 'object',
       required: ['page', 'limit', 'total', 'totalPages'],
@@ -87,5 +158,6 @@ export const componentes = {
     },
     NoAutenticado: error('NO_AUTENTICADO', 'Se requiere iniciar sesión'),
     SinPermiso: error('SIN_PERMISO', 'No tienes permiso para esta acción'),
+    NoEncontrado: error('NO_ENCONTRADO', 'Curso no encontrado'),
   },
 };
