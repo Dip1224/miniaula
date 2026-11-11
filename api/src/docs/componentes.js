@@ -1,4 +1,11 @@
-import { CATEGORIAS, ESTADOS_CURSO, NIVELES, TIPOS_LECCION } from '../utils/catalogos.js';
+import { errorCursoConInscritos, errorCursoSinLecciones } from '../errors/reglas.js';
+import {
+  CATEGORIAS,
+  ESTADOS_CURSO,
+  ESTADOS_PEDIBLES_CURSO,
+  NIVELES,
+  TIPOS_LECCION,
+} from '../utils/catalogos.js';
 
 const error = (code, message, description = message) => ({
   description,
@@ -9,6 +16,11 @@ const error = (code, message, description = message) => ({
     },
   },
 });
+
+const ejemplo = (fabrica, description) => {
+  const { code, message } = fabrica();
+  return error(code, message, description);
+};
 
 const camposCurso = {
   id: { type: 'integer', example: 1 },
@@ -118,6 +130,18 @@ export const componentes = {
         nivel: camposCurso.nivel,
       },
     },
+    EstadoEntrada: {
+      type: 'object',
+      required: ['estado'],
+      additionalProperties: false,
+      properties: {
+        estado: {
+          type: 'string',
+          enum: [...ESTADOS_PEDIBLES_CURSO],
+          description: 'Nunca se vuelve a borrador',
+        },
+      },
+    },
     CursoInstructor,
     CursoInstructorDetalle: {
       type: 'object',
@@ -194,6 +218,14 @@ export const componentes = {
       'NO_ENCONTRADO',
       'Curso no encontrado',
       'El recurso no existe; `message` dice cuál',
+    ),
+    ReglaDeNegocio: ejemplo(
+      errorCursoSinLecciones,
+      'Regla de negocio incumplida: `code` dice cuál',
+    ),
+    CursoConInscritos: ejemplo(
+      errorCursoConInscritos,
+      'El curso tiene estudiantes inscritos: se puede archivar, no borrar',
     ),
   },
 };

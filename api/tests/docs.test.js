@@ -43,7 +43,11 @@ describe('documentación de la API', () => {
     const { body } = await request(crearAppDePrueba()).get('/api/openapi.json');
     const esperados = {
       '/cursos': { post: ['201', '400', '401', '403'] },
-      '/cursos/{id}': { put: ['200', '400', '401', '403', '404'] },
+      '/cursos/{id}': {
+        put: ['200', '400', '401', '403', '404'],
+        delete: ['204', '400', '401', '403', '404', '422'],
+      },
+      '/cursos/{id}/estado': { patch: ['200', '400', '401', '403', '404', '422'] },
       '/instructor/cursos': { get: ['200', '400', '401', '403'] },
       '/instructor/cursos/{id}': { get: ['200', '400', '401', '403', '404'] },
     };
@@ -60,10 +64,22 @@ describe('documentación de la API', () => {
       'CursoInstructor',
       'CursoInstructorDetalle',
       'LeccionInstructor',
+      'EstadoEntrada',
     ]) {
       expect(body.components.schemas[esquema], esquema).toBeDefined();
     }
+    expect(body.components.schemas.EstadoEntrada.properties.estado.enum).toEqual([
+      'publicado',
+      'archivado',
+    ]);
     expect(body.components.responses.NoEncontrado).toBeDefined();
+    expect(body.components.responses.ReglaDeNegocio).toBeDefined();
+    expect(body.paths['/cursos/{id}'].delete.responses['422'].$ref).toBe(
+      '#/components/responses/CursoConInscritos',
+    );
+    expect(
+      body.components.responses.CursoConInscritos.content['application/json'].example.error.code,
+    ).toBe('CURSO_CON_INSCRITOS');
     expect(body.components.schemas.CursoInstructor.properties).not.toHaveProperty('instructorId');
   });
 

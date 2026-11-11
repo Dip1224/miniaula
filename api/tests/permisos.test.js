@@ -17,6 +17,13 @@ const ENDPOINTS = [
   { metodo: 'put', ruta: (id) => `/api/cursos/${id}`, body: cuerpoInvalido, conId: true },
   { metodo: 'get', ruta: () => '/api/instructor/cursos' },
   { metodo: 'get', ruta: (id) => `/api/instructor/cursos/${id}`, conId: true },
+  {
+    metodo: 'patch',
+    ruta: (id) => `/api/cursos/${id}/estado`,
+    body: cuerpoInvalido,
+    conId: true,
+  },
+  { metodo: 'delete', ruta: (id) => `/api/cursos/${id}`, conId: true },
 ];
 
 const nombre = ({ metodo, ruta }) => `${metodo.toUpperCase()} ${ruta(':id')}`;

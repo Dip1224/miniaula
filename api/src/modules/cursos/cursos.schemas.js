@@ -1,5 +1,10 @@
 import { z } from 'zod';
-import { CATEGORIAS, ESTADOS_CURSO, NIVELES } from '../../utils/catalogos.js';
+import {
+  CATEGORIAS,
+  ESTADOS_CURSO,
+  ESTADOS_PEDIBLES_CURSO,
+  NIVELES,
+} from '../../utils/catalogos.js';
 import { esquemaPaginacion } from '../../utils/paginacion.js';
 
 export const esquemaCursoEntrada = z
@@ -19,3 +24,5 @@ export const esquemaCursoEntrada = z
 export const esquemaListadoCursos = esquemaPaginacion.extend({
   estado: z.enum(ESTADOS_CURSO).optional(),
 });
+
+export const esquemaEstadoEntrada = z.object({ estado: z.enum(ESTADOS_PEDIBLES_CURSO) }).strict();
