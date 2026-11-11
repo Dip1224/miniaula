@@ -5,7 +5,11 @@ import { requerirRol } from '../../middlewares/requerirRol.js';
 import { validar } from '../../middlewares/validar.js';
 import { esquemaParamsId } from '../../utils/parametros.js';
 import { crearControladorCursos } from './cursos.controller.js';
-import { esquemaCursoEntrada, esquemaListadoCursos } from './cursos.schemas.js';
+import {
+  esquemaCursoEntrada,
+  esquemaEstadoEntrada,
+  esquemaListadoCursos,
+} from './cursos.schemas.js';
 import { crearServicioCursos } from './cursos.service.js';
 
 export function crearRutasCursos({ config, modelos }) {
@@ -24,6 +28,15 @@ export function crearRutasCursos({ config, modelos }) {
     cursoPropio,
     cuerpoCurso,
     controlador.actualizar,
+  );
+  rutas.delete('/cursos/:id', ...instructor, idDeLaRuta, cursoPropio, controlador.borrar);
+  rutas.patch(
+    '/cursos/:id/estado',
+    ...instructor,
+    idDeLaRuta,
+    cursoPropio,
+    validar({ body: esquemaEstadoEntrada }),
+    controlador.cambiarEstado,
   );
   rutas.get(
     '/instructor/cursos',

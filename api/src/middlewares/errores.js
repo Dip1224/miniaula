@@ -1,5 +1,6 @@
-import { UniqueConstraintError } from 'sequelize';
+import { ForeignKeyConstraintError, UniqueConstraintError } from 'sequelize';
 import { AppError } from '../errors/AppError.js';
+import { errorCursoConAvance, errorCursoConInscritos } from '../errors/reglas.js';
 import { detallesDeZod, esErrorDeZod } from '../errors/zod.js';
 
 const ERRORES_DEL_CLIENTE = {
@@ -18,9 +19,22 @@ const CONFLICTOS_DE_UNICIDAD = {
 
 const CONFLICTO = { code: 'CONFLICTO', message: 'El recurso ya existe' };
 
+const REGLAS_AL_BORRAR = {
+  inscripciones_curso_fk: { tablaBorrada: 'cursos', regla: errorCursoConInscritos },
+  progresos_leccion_fk: { tablaBorrada: 'lecciones', regla: errorCursoConAvance },
+};
+
+function restriccionDe(err) {
+  return err.parent?.constraint ?? err.original?.constraint;
+}
+
 function conflictoDe(err) {
-  const restriccion = err.parent?.constraint ?? err.original?.constraint;
-  return CONFLICTOS_DE_UNICIDAD[restriccion] ?? CONFLICTO;
+  return CONFLICTOS_DE_UNICIDAD[restriccionDe(err)] ?? CONFLICTO;
+}
+
+function reglaDeClaveForanea(err) {
+  const entrada = REGLAS_AL_BORRAR[restriccionDe(err)];
+  return entrada && err.table === entrada.tablaBorrada ? entrada.regla() : undefined;
 }
 
 function responder(res, status, code, message, details = null) {
@@ -43,6 +57,11 @@ export function errores(err, req, res, _next) {
   if (err instanceof UniqueConstraintError) {
     const { code, message } = conflictoDe(err);
     return responder(res, 409, code, message);
+  }
+
+  const regla = err instanceof ForeignKeyConstraintError ? reglaDeClaveForanea(err) : undefined;
+  if (regla) {
+    return responder(res, regla.status, regla.code, regla.message);
   }
 
   if (err.type === 'entity.parse.failed') {

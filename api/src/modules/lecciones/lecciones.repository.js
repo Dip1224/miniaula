@@ -1,4 +1,8 @@
-import { literal } from 'sequelize';
+import { literal, Op } from 'sequelize';
+
+const SIN_PREGUNTAS = literal(
+  'NOT EXISTS (SELECT 1 FROM preguntas AS p WHERE p.leccion_id = "Leccion".id)',
+);
 
 const TOTALES_DE_LA_LECCION = [
   [
@@ -23,6 +27,19 @@ export function crearRepositorioLecciones({ Leccion, Curso }) {
         where: { cursoId },
         attributes: { include: TOTALES_DE_LA_LECCION },
         order: [['orden', 'ASC']],
+      }),
+
+    contarDelCurso: (cursoId, transaction) => Leccion.count({ where: { cursoId }, transaction }),
+
+    primerCuestionarioSinPreguntas: (cursoId, transaction) =>
+      Leccion.findOne({
+        where: {
+          cursoId,
+          tipo: 'cuestionario',
+          [Op.and]: [SIN_PREGUNTAS],
+        },
+        order: [['orden', 'ASC']],
+        transaction,
       }),
   };
 }

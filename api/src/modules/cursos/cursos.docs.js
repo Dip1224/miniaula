@@ -56,6 +56,35 @@ export const paths = {
         ...erroresConId,
       },
     },
+    delete: {
+      tags: ['Cursos del instructor'],
+      summary: 'Borra un curso propio',
+      description:
+        'Borra también sus lecciones y preguntas. Con estudiantes inscritos responde 422 `CURSO_CON_INSCRITOS`: hay que archivarlo.',
+      security: seguridad,
+      parameters: [parametroId],
+      responses: {
+        204: { description: 'Curso borrado' },
+        ...erroresConId,
+        422: respuesta('CursoConInscritos'),
+      },
+    },
+  },
+  '/cursos/{id}/estado': {
+    patch: {
+      tags: ['Cursos del instructor'],
+      summary: 'Publica o archiva un curso propio',
+      description:
+        'Se publica desde borrador o archivado, y se archiva desde publicado. Pedir el estado que ya tiene no cambia nada. Para publicar hace falta al menos una lección (`CURSO_SIN_LECCIONES`) y que cada cuestionario tenga preguntas (`CUESTIONARIO_SIN_PREGUNTAS`). Otra transición responde `TRANSICION_INVALIDA`.',
+      security: seguridad,
+      parameters: [parametroId],
+      requestBody: { required: true, ...json(ref('EstadoEntrada')) },
+      responses: {
+        200: { description: 'Curso con su estado nuevo', ...json(ref('CursoInstructor')) },
+        ...erroresConId,
+        422: respuesta('ReglaDeNegocio'),
+      },
+    },
   },
   '/instructor/cursos': {
     get: {
