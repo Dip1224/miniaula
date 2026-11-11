@@ -117,6 +117,24 @@ describe('validar query y params', () => {
   });
 });
 
+describe('validar dos veces en la misma ruta', () => {
+  const app = crearAppConRuta((a) => {
+    a.put(
+      '/cursos/:id',
+      validar({ params: z.object({ id: z.coerce.number().int().min(1) }) }),
+      validar({ body: esquemaCurso }),
+      devolverValidado,
+    );
+  });
+
+  it('la segunda suma lo suyo sin borrar lo de la primera', async () => {
+    const respuesta = await request(app).put('/cursos/7').send({ titulo: 'Node básico' });
+
+    expect(respuesta.status).toBe(200);
+    expect(respuesta.body).toEqual({ params: { id: 7 }, body: { titulo: 'Node básico' } });
+  });
+});
+
 describe('ZodError lanzado fuera de validar', () => {
   const app = crearAppConRuta((a) => {
     a.post('/servicio', (req) => {

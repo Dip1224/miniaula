@@ -145,6 +145,20 @@ describe('serializarCursoInstructor', () => {
     expect(serializado.totalLecciones).toBe(3);
     expect(serializado.totalInscritos).toBe(0);
   });
+
+  it.each([
+    ['sin totalLecciones', { totalInscritos: 0 }, /totalLecciones/],
+    ['sin totalInscritos', { totalLecciones: 1 }, /totalInscritos/],
+    ['con totalLecciones null', { totalLecciones: null, totalInscritos: 0 }, /totalLecciones/],
+    [
+      'con un total que no es número',
+      { totalLecciones: 'abc', totalInscritos: 0 },
+      /totalLecciones/,
+    ],
+    ['con un total negativo', { totalLecciones: 1, totalInscritos: -1 }, /totalInscritos/],
+  ])('%s lanza un error en vez de responder null', (_caso, totales, campo) => {
+    expect(() => serializarCursoInstructor({ ...cursoPlano, ...totales })).toThrow(campo);
+  });
 });
 
 describe('serializarLeccion', () => {
@@ -216,5 +230,13 @@ describe('serializarLeccionInstructor', () => {
 
     expect(serializado.totalPreguntas).toBe(0);
     expect(serializado.rendida).toBe(false);
+  });
+
+  it.each([
+    ['sin totalPreguntas', { rendida: false }, /totalPreguntas/],
+    ['sin rendida', { totalPreguntas: 0 }, /rendida/],
+    ['con rendida como texto', { totalPreguntas: 0, rendida: 'true' }, /rendida/],
+  ])('%s lanza un error en vez de inventar el valor', (_caso, totales, campo) => {
+    expect(() => serializarLeccionInstructor({ ...leccionPlana, ...totales })).toThrow(campo);
   });
 });

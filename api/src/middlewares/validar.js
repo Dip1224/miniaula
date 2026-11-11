@@ -21,7 +21,7 @@ export function validar(esquemas) {
       return next(new AppError(400, 'VALIDACION', 'Datos inválidos', detalles));
     }
 
-    req.validado = validado;
+    req.validado = { ...req.validado, ...validado };
     return next();
   };
 }

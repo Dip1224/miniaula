@@ -39,6 +39,34 @@ describe('documentación de la API', () => {
     }
   });
 
+  it('documenta los endpoints de cursos del instructor con todos sus códigos', async () => {
+    const { body } = await request(crearAppDePrueba()).get('/api/openapi.json');
+    const esperados = {
+      '/cursos': { post: ['201', '400', '401', '403'] },
+      '/cursos/{id}': { put: ['200', '400', '401', '403', '404'] },
+      '/instructor/cursos': { get: ['200', '400', '401', '403'] },
+      '/instructor/cursos/{id}': { get: ['200', '400', '401', '403', '404'] },
+    };
+
+    for (const [ruta, metodos] of Object.entries(esperados)) {
+      for (const [metodo, codigos] of Object.entries(metodos)) {
+        const operacion = body.paths[ruta]?.[metodo];
+        expect(operacion, `${metodo} ${ruta}`).toBeDefined();
+        expect(Object.keys(operacion.responses).sort(), `${metodo} ${ruta}`).toEqual(codigos);
+      }
+    }
+    for (const esquema of [
+      'CursoEntrada',
+      'CursoInstructor',
+      'CursoInstructorDetalle',
+      'LeccionInstructor',
+    ]) {
+      expect(body.components.schemas[esquema], esquema).toBeDefined();
+    }
+    expect(body.components.responses.NoEncontrado).toBeDefined();
+    expect(body.components.schemas.CursoInstructor.properties).not.toHaveProperty('instructorId');
+  });
+
   it('sirve Swagger UI en /api/docs/', async () => {
     const respuesta = await request(crearAppDePrueba()).get('/api/docs/');
 
