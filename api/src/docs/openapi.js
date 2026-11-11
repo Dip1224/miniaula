@@ -1,8 +1,9 @@
+import { paths as pathsAuth } from '../modules/auth/auth.docs.js';
 import { paths as pathsCursos } from '../modules/cursos/cursos.docs.js';
 import { paths as pathsSalud } from '../modules/salud/salud.docs.js';
 import { componentes } from './componentes.js';
 
-const PATHS_POR_MODULO = [pathsSalud, pathsCursos];
+const PATHS_POR_MODULO = [pathsSalud, pathsAuth, pathsCursos];
 
 export function crearEspecificacion() {
   return {

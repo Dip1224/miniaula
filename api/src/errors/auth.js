@@ -11,3 +11,7 @@ export function errorTokenInvalido() {
 export function errorSinPermiso() {
   return new AppError(403, 'SIN_PERMISO', 'No tienes permiso para esta acción');
 }
+
+export function errorCredencialesInvalidas() {
+  return new AppError(401, 'CREDENCIALES_INVALIDAS', 'Email o contraseña incorrectos');
+}
