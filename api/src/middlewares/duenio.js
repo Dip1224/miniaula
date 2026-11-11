@@ -1,5 +1,9 @@
 import { errorNoAutenticado, errorSinPermiso } from '../errors/auth.js';
-import { errorNoEncontrado, MENSAJE_CURSO_NO_ENCONTRADO } from '../errors/recursos.js';
+import {
+  errorNoEncontrado,
+  MENSAJE_CURSO_NO_ENCONTRADO,
+  MENSAJE_LECCION_NO_ENCONTRADA,
+} from '../errors/recursos.js';
 import { crearRepositorioCursos } from '../modules/cursos/cursos.repository.js';
 import { crearRepositorioLecciones } from '../modules/lecciones/lecciones.repository.js';
 import { crearRepositorioPreguntas } from '../modules/preguntas/preguntas.repository.js';
@@ -41,7 +45,7 @@ export function cargarLeccionPropia({ modelos }) {
   const lecciones = crearRepositorioLecciones(modelos);
   return crearCargador('cargarLeccionPropia', {
     cargar: lecciones.buscarLeccionConCurso,
-    mensajeNoEncontrado: 'Lección no encontrada',
+    mensajeNoEncontrado: MENSAJE_LECCION_NO_ENCONTRADA,
     recursos: (leccion) => ({ leccion, curso: leccion.curso }),
   });
 }

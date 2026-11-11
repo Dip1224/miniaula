@@ -14,13 +14,13 @@ const ref = (nombre) => ({ $ref: `#/components/schemas/${nombre}` });
 
 const respuesta = (nombre) => ({ $ref: `#/components/responses/${nombre}` });
 
-const erroresConId = {
+const errores = {
   400: respuesta('Validacion'),
   401: respuesta('NoAutenticado'),
   403: respuesta('SinPermiso'),
-  404: respuesta('NoEncontrado'),
-  422: respuesta('ReglaDeNegocio'),
 };
+
+const deLeccion = { ...errores, 404: respuesta('LeccionNoEncontrada') };
 
 export const paths = {
   '/cursos/{id}/lecciones': {
@@ -34,7 +34,9 @@ export const paths = {
       requestBody: { required: true, ...json(ref('LeccionEntrada')) },
       responses: {
         201: { description: 'Lección creada', ...json(ref('LeccionInstructor')) },
-        ...erroresConId,
+        ...errores,
+        404: respuesta('NoEncontrado'),
+        422: respuesta('LimiteDeLecciones'),
       },
     },
   },
@@ -49,7 +51,8 @@ export const paths = {
       requestBody: { required: true, ...json(ref('LeccionEntrada')) },
       responses: {
         200: { description: 'Lección editada', ...json(ref('LeccionInstructor')) },
-        ...erroresConId,
+        ...deLeccion,
+        422: respuesta('LeccionNoEditable'),
       },
     },
     delete: {
@@ -61,7 +64,8 @@ export const paths = {
       parameters: [parametroId('Id de la lección')],
       responses: {
         204: { description: 'Lección borrada' },
-        ...erroresConId,
+        ...deLeccion,
+        422: respuesta('LeccionNoBorrable'),
       },
     },
   },

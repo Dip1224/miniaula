@@ -104,6 +104,29 @@ async function esperarBloqueadoPor(pid) {
   throw new Error(`Ninguna sesión esperó el bloqueo de la sesión ${pid} en ${ESPERA_MAXIMA_MS} ms`);
 }
 
+async function mientrasBloqueaElCurso(curso, cambios, peticion) {
+  const transaccion = await sequelize.transaction();
+  let pendiente;
+  try {
+    const pid = await sesionDe(transaccion);
+    await modelos.Curso.findByPk(curso.id, {
+      transaction: transaccion,
+      lock: transaccion.LOCK.UPDATE,
+    });
+    await cambios(transaccion);
+    pendiente = peticion().then((r) => r);
+    await esperarBloqueadoPor(pid);
+    await transaccion.commit();
+  } catch (error) {
+    if (!transaccion.finished) {
+      await transaccion.rollback();
+    }
+    await pendiente?.catch(() => {});
+    throw error;
+  }
+  return pendiente;
+}
+
 describe('POST /api/cursos/:id/lecciones', () => {
   it('la primera lección de un curso vacío tiene orden 1 y responde LeccionInstructor', async () => {
     const yo = await instructor();
@@ -274,6 +297,64 @@ describe('PUT /api/lecciones/:id', () => {
     const guardada = await modelos.Leccion.findByPk(lecciones[1].id);
     expect(guardada.titulo).toBe('Título nuevo');
     expect(guardada.orden).toBe(2);
+  });
+
+  it.each([
+    ['sin videoUrl', {}],
+    ['con videoUrl vacía', { videoUrl: '' }],
+  ])('%s borra el video que tenía', async (_caso, video) => {
+    const yo = await instructor();
+    const curso = await crearCurso(modelos, yo);
+    const leccion = await crearLeccion(modelos, curso, { videoUrl: contenidoValido.videoUrl });
+
+    const respuesta = await editar(leccion, yo, {
+      tipo: 'contenido',
+      titulo: 'Sin video',
+      contenido: 'Texto',
+      ...video,
+    });
+
+    expect(respuesta.status).toBe(200);
+    expect(respuesta.body.videoUrl).toBeNull();
+    expect((await modelos.Leccion.findByPk(leccion.id)).videoUrl).toBeNull();
+  });
+
+  it('si el cuestionario se rinde mientras espera el bloqueo, no cambia la nota', async () => {
+    const yo = await instructor();
+    const curso = await crearCurso(modelos, yo, { estado: 'publicado' });
+    const leccion = await crearLeccion(modelos, curso, { tipo: 'cuestionario', notaMinima: 60 });
+    const inscripcion = await inscribir(modelos, await crearUsuario(modelos), curso);
+
+    const respuesta = await mientrasBloqueaElCurso(
+      curso,
+      (transaction) =>
+        modelos.Progreso.create(
+          { inscripcionId: inscripcion.id, leccionId: leccion.id, intentos: 1, mejorNota: 40 },
+          { transaction },
+        ),
+      () => editar(leccion, yo, { ...cuestionarioValido, notaMinima: 80 }),
+    );
+
+    expect(respuesta.status).toBe(422);
+    expect(respuesta.body.error.code).toBe('CURSO_CON_AVANCE');
+    expect((await modelos.Leccion.findByPk(leccion.id)).notaMinima).toBe(60);
+  });
+
+  it('si el curso se borra mientras espera el bloqueo, responde 404 "Lección no encontrada"', async () => {
+    const yo = await instructor();
+    const { curso, lecciones } = await cursoConLecciones(yo, 1);
+
+    const respuesta = await mientrasBloqueaElCurso(
+      curso,
+      (transaction) => modelos.Curso.destroy({ where: { id: curso.id }, transaction }),
+      () => editar(lecciones[0], yo, contenidoValido),
+    );
+
+    expect(respuesta.status).toBe(404);
+    expect(respuesta.body.error).toMatchObject({
+      code: 'NO_ENCONTRADO',
+      message: 'Lección no encontrada',
+    });
   });
 
   it('repetir el mismo PUT deja lo mismo', async () => {
@@ -477,6 +558,31 @@ describe('DELETE /api/lecciones/:id', () => {
 
     expect(respuesta.status).toBe(204);
     expect(await modelos.Leccion.count({ where: { cursoId: curso.id } })).toBe(0);
+  });
+
+  it('si la lección se borra mientras espera el bloqueo, responde 404 sin tocar el orden', async () => {
+    const yo = await instructor();
+    const { curso, lecciones } = await cursoConLecciones(yo, 3);
+    const [a, b, c] = lecciones;
+
+    const respuesta = await mientrasBloqueaElCurso(
+      curso,
+      async (transaction) => {
+        await modelos.Leccion.destroy({ where: { id: a.id }, transaction });
+        await modelos.Leccion.update(
+          { orden: sequelize.literal('orden - 1') },
+          { where: { cursoId: curso.id }, transaction },
+        );
+      },
+      () => borrar(a, yo),
+    );
+
+    expect(respuesta.status).toBe(404);
+    expect(respuesta.body.error.message).toBe('Lección no encontrada');
+    expect(await ordenEnLaBase(curso)).toEqual([
+      { id: b.id, orden: 1 },
+      { id: c.id, orden: 2 },
+    ]);
   });
 
   it('dos borrados a la vez de la misma lección: uno responde 204 y el otro 404', async () => {
