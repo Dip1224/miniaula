@@ -130,7 +130,7 @@ npm test
 npm run lint
 ```
 
-En la web: `npm run lint` y `npm run build` dentro de `web/`.
+En la web, dentro de `web/`: `npm test` (no necesita la base), `npm run lint` y `npm run build`.
 
 ## Usuarios de prueba
 
