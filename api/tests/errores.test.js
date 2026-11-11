@@ -6,6 +6,8 @@ import { crearConexion } from '../src/db/sequelize.js';
 import { AppError } from '../src/errors/AppError.js';
 import { errores } from '../src/middlewares/errores.js';
 import { crearAppDePrueba } from './app-de-prueba.js';
+import { crearCurso, crearLeccion, inscribir } from './ayudantes/cursos.js';
+import { crearUsuario as crearUsuarioDePrueba } from './ayudantes/sesion.js';
 
 function crearAppQueFalla() {
   const app = express();
@@ -104,6 +106,19 @@ describe('AppError', () => {
   });
 });
 
+function crearAppQueLanza(accion) {
+  const app = express();
+  app.use((req, _res, next) => {
+    req.log = { error: vi.fn() };
+    next();
+  });
+  app.post('/accion', async () => {
+    await accion();
+  });
+  app.use(errores);
+  return app;
+}
+
 describe('violación de unicidad', () => {
   const { sequelize, modelos } = crearConexion(process.env.DATABASE_URL);
 
@@ -114,19 +129,6 @@ describe('violación de unicidad', () => {
   afterAll(async () => {
     await sequelize.close();
   });
-
-  function crearAppQueLanza(accion) {
-    const app = express();
-    app.use((req, _res, next) => {
-      req.log = { error: vi.fn() };
-      next();
-    });
-    app.post('/accion', async () => {
-      await accion();
-    });
-    app.use(errores);
-    return app;
-  }
 
   function crearUsuario() {
     return modelos.Usuario.create({
@@ -159,5 +161,67 @@ describe('violación de unicidad', () => {
     expect(respuesta.body).toEqual({
       error: { code: 'CONFLICTO', message: expect.any(String), details: null },
     });
+  });
+});
+
+describe('violación de clave foránea al borrar', () => {
+  const { sequelize, modelos } = crearConexion(process.env.DATABASE_URL);
+
+  beforeAll(async () => {
+    await sequelize.authenticate();
+  });
+
+  afterAll(async () => {
+    await sequelize.close();
+  });
+
+  async function cursoConInscrito() {
+    const instructor = await crearUsuarioDePrueba(modelos, { rol: 'instructor' });
+    const curso = await crearCurso(modelos, instructor);
+    const leccion = await crearLeccion(modelos, curso);
+    const inscripcion = await inscribir(modelos, await crearUsuarioDePrueba(modelos), curso);
+    return { instructor, curso, leccion, inscripcion };
+  }
+
+  it('borrar un curso con inscritos por el modelo responde 422 CURSO_CON_INSCRITOS', async () => {
+    const { curso } = await cursoConInscrito();
+
+    const respuesta = await request(crearAppQueLanza(() => curso.destroy())).post('/accion');
+
+    expect(respuesta.status).toBe(422);
+    expect(respuesta.body).toEqual({
+      error: {
+        code: 'CURSO_CON_INSCRITOS',
+        message: 'El curso tiene estudiantes inscritos: no se puede eliminar; puedes archivarlo',
+        details: null,
+      },
+    });
+    expect(await modelos.Curso.findByPk(curso.id)).not.toBeNull();
+  });
+
+  it('borrar una lección con progreso por el modelo responde 422 CURSO_CON_AVANCE', async () => {
+    const { leccion, inscripcion } = await cursoConInscrito();
+    await modelos.Progreso.create({ inscripcionId: inscripcion.id, leccionId: leccion.id });
+
+    const respuesta = await request(crearAppQueLanza(() => leccion.destroy())).post('/accion');
+
+    expect(respuesta.status).toBe(422);
+    expect(respuesta.body).toEqual({
+      error: {
+        code: 'CURSO_CON_AVANCE',
+        message:
+          'El curso tiene estudiantes inscritos: no se pueden eliminar ni reordenar lecciones',
+        details: null,
+      },
+    });
+  });
+
+  it('una clave foránea que no está en la tabla sigue respondiendo 500', async () => {
+    const { instructor } = await cursoConInscrito();
+
+    const respuesta = await request(crearAppQueLanza(() => instructor.destroy())).post('/accion');
+
+    expect(respuesta.status).toBe(500);
+    expect(respuesta.body.error.code).toBe('ERROR_INTERNO');
   });
 });
