@@ -1,4 +1,10 @@
-import { CATEGORIAS, ESTADOS_CURSO, NIVELES, TIPOS_LECCION } from '../utils/catalogos.js';
+import {
+  CATEGORIAS,
+  ESTADOS_CURSO,
+  ESTADOS_PEDIBLES_CURSO,
+  NIVELES,
+  TIPOS_LECCION,
+} from '../utils/catalogos.js';
 
 const error = (code, message, description = message) => ({
   description,
@@ -92,6 +98,18 @@ export const componentes = {
         nivel: camposCurso.nivel,
       },
     },
+    EstadoEntrada: {
+      type: 'object',
+      required: ['estado'],
+      additionalProperties: false,
+      properties: {
+        estado: {
+          type: 'string',
+          enum: [...ESTADOS_PEDIBLES_CURSO],
+          description: 'Nunca se vuelve a borrador',
+        },
+      },
+    },
     CursoInstructor,
     CursoInstructorDetalle: {
       type: 'object',
@@ -162,6 +180,11 @@ export const componentes = {
       'NO_ENCONTRADO',
       'Curso no encontrado',
       'El recurso no existe; `message` dice cuál',
+    ),
+    ReglaDeNegocio: error(
+      'CURSO_SIN_LECCIONES',
+      'El curso necesita al menos una lección',
+      'Regla de negocio incumplida: `code` dice cuál',
     ),
   },
 };

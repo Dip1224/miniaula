@@ -2,3 +2,4 @@ export const CATEGORIAS = Object.freeze(['programacion', 'diseno', 'idiomas', 'n
 export const NIVELES = Object.freeze(['basico', 'intermedio', 'avanzado']);
 export const ESTADOS_CURSO = Object.freeze(['borrador', 'publicado', 'archivado']);
 export const TIPOS_LECCION = Object.freeze(['contenido', 'cuestionario']);
+export const ESTADOS_PEDIBLES_CURSO = Object.freeze(['publicado', 'archivado']);

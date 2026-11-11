@@ -1,4 +1,10 @@
 import { errorNoEncontrado, MENSAJE_CURSO_NO_ENCONTRADO } from '../../errors/recursos.js';
+import {
+  errorCuestionarioSinPreguntas,
+  errorCursoConInscritos,
+  errorCursoSinLecciones,
+  errorTransicionInvalida,
+} from '../../errors/reglas.js';
 import { aOffset, respuestaPaginada } from '../../utils/paginacion.js';
 import {
   serializarCursoInstructor,
@@ -6,6 +12,12 @@ import {
 } from '../../utils/serializadores.js';
 import { crearRepositorioLecciones } from '../lecciones/lecciones.repository.js';
 import { crearRepositorioCursos } from './cursos.repository.js';
+
+const TRANSICIONES = Object.freeze({
+  borrador: ['publicado'],
+  publicado: ['archivado'],
+  archivado: ['publicado'],
+});
 
 export function crearServicioCursos(modelos) {
   const cursos = crearRepositorioCursos(modelos);
@@ -17,6 +29,24 @@ export function crearServicioCursos(modelos) {
       throw errorNoEncontrado(MENSAJE_CURSO_NO_ENCONTRADO);
     }
     return curso;
+  }
+
+  async function cursoBloqueado(id, transaction) {
+    const curso = await cursos.bloquearCurso(id, transaction);
+    if (!curso) {
+      throw errorNoEncontrado(MENSAJE_CURSO_NO_ENCONTRADO);
+    }
+    return curso;
+  }
+
+  async function validarQueSePuedePublicar(cursoId, transaction) {
+    if ((await lecciones.contarDelCurso(cursoId, transaction)) === 0) {
+      throw errorCursoSinLecciones();
+    }
+    const vacio = await lecciones.primerCuestionarioSinPreguntas(cursoId, transaction);
+    if (vacio) {
+      throw errorCuestionarioSinPreguntas(vacio.titulo);
+    }
   }
 
   return {
@@ -33,6 +63,33 @@ export function crearServicioCursos(modelos) {
       return cursos.enTransaccion(async (transaction) => {
         await cursos.actualizar(curso, datos, transaction);
         return serializarCursoInstructor(await cursoConTotales(curso.id, transaction));
+      });
+    },
+
+    async cambiarEstado(id, estado) {
+      await cursos.enTransaccion(async (transaction) => {
+        const curso = await cursoBloqueado(id, transaction);
+        if (curso.estado === estado) {
+          return;
+        }
+        if (!TRANSICIONES[curso.estado].includes(estado)) {
+          throw errorTransicionInvalida(curso.estado, estado);
+        }
+        if (estado === 'publicado') {
+          await validarQueSePuedePublicar(curso.id, transaction);
+        }
+        await cursos.cambiarEstado(curso, estado, transaction);
+      });
+      return serializarCursoInstructor(await cursoConTotales(id));
+    },
+
+    async borrar(id) {
+      await cursos.enTransaccion(async (transaction) => {
+        const curso = await cursoBloqueado(id, transaction);
+        if (await cursos.tieneInscritos(curso.id, transaction)) {
+          throw errorCursoConInscritos();
+        }
+        await cursos.borrar(curso, transaction);
       });
     },
 
