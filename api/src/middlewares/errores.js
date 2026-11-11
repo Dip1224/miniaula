@@ -1,3 +1,4 @@
+import { UniqueConstraintError } from 'sequelize';
 import { AppError } from '../errors/AppError.js';
 import { detallesDeZod, esErrorDeZod } from '../errors/zod.js';
 
@@ -10,6 +11,17 @@ const ERRORES_DEL_CLIENTE = {
 };
 
 const SOLICITUD_INVALIDA = { code: 'SOLICITUD_INVALIDA', message: 'Solicitud inválida' };
+
+const CONFLICTOS_DE_UNICIDAD = {
+  usuarios_email_unico: { code: 'EMAIL_DUPLICADO', message: 'Ya existe una cuenta con ese email' },
+};
+
+const CONFLICTO = { code: 'CONFLICTO', message: 'El recurso ya existe' };
+
+function conflictoDe(err) {
+  const restriccion = err.parent?.constraint ?? err.original?.constraint;
+  return CONFLICTOS_DE_UNICIDAD[restriccion] ?? CONFLICTO;
+}
 
 function responder(res, status, code, message, details = null) {
   return res.status(status).json({ error: { code, message, details } });
@@ -26,6 +38,11 @@ export function errores(err, req, res, _next) {
 
   if (esErrorDeZod(err)) {
     return responder(res, 400, 'VALIDACION', 'Datos inválidos', detallesDeZod(err));
+  }
+
+  if (err instanceof UniqueConstraintError) {
+    const { code, message } = conflictoDe(err);
+    return responder(res, 409, code, message);
   }
 
   if (err.type === 'entity.parse.failed') {
