@@ -20,7 +20,7 @@ const ENDPOINTS = [
   {
     metodo: 'patch',
     ruta: (id) => `/api/cursos/${id}/estado`,
-    body: { estado: 'publicado' },
+    body: cuerpoInvalido,
     conId: true,
   },
   { metodo: 'delete', ruta: (id) => `/api/cursos/${id}`, conId: true },

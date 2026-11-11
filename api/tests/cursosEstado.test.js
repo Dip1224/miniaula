@@ -39,16 +39,26 @@ async function cursoListoParaPublicar(yo, datos = {}) {
   return curso;
 }
 
-async function esperarAlguienBloqueado() {
-  for (let intento = 0; intento < 100; intento += 1) {
+const ESPERA_MAXIMA_MS = 5000;
+
+async function sesionDe(transaction) {
+  const [[{ pid }]] = await sequelize.query('SELECT pg_backend_pid() AS pid', { transaction });
+  return pid;
+}
+
+async function esperarBloqueadoPor(pid) {
+  const limite = Date.now() + ESPERA_MAXIMA_MS;
+  while (Date.now() < limite) {
     const [[{ esperando }]] = await sequelize.query(
-      "SELECT COUNT(*)::int AS esperando FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'",
+      'SELECT COUNT(*)::int AS esperando FROM pg_stat_activity WHERE :pid = ANY(pg_blocking_pids(pid))',
+      { replacements: { pid } },
     );
     if (esperando > 0) {
       return;
     }
     await new Promise((resolver) => setTimeout(resolver, 20));
   }
+  throw new Error(`Ninguna sesión esperó el bloqueo de la sesión ${pid} en ${ESPERA_MAXIMA_MS} ms`);
 }
 
 describe('PATCH /api/cursos/:id/estado — publicar', () => {
@@ -125,24 +135,26 @@ describe('PATCH /api/cursos/:id/estado — publicar', () => {
     const leccion = await crearLeccion(modelos, curso, { orden: 1 });
     const borrado = await sequelize.transaction();
 
-    let respuesta;
+    let pendiente;
     try {
+      const pid = await sesionDe(borrado);
       await modelos.Curso.findByPk(curso.id, {
         transaction: borrado,
         lock: borrado.LOCK.UPDATE,
       });
       await leccion.destroy({ transaction: borrado });
 
-      const pendiente = cambiarEstado(curso, yo, { estado: 'publicado' }).then((r) => r);
-      await esperarAlguienBloqueado();
+      pendiente = cambiarEstado(curso, yo, { estado: 'publicado' }).then((r) => r);
+      await esperarBloqueadoPor(pid);
       await borrado.commit();
-      respuesta = await pendiente;
     } catch (error) {
       if (!borrado.finished) {
         await borrado.rollback();
       }
+      await pendiente?.catch(() => {});
       throw error;
     }
+    const respuesta = await pendiente;
 
     expect(respuesta.status).toBe(422);
     expect(respuesta.body.error.code).toBe('CURSO_SIN_LECCIONES');

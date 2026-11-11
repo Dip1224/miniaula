@@ -74,6 +74,12 @@ describe('documentación de la API', () => {
     ]);
     expect(body.components.responses.NoEncontrado).toBeDefined();
     expect(body.components.responses.ReglaDeNegocio).toBeDefined();
+    expect(body.paths['/cursos/{id}'].delete.responses['422'].$ref).toBe(
+      '#/components/responses/CursoConInscritos',
+    );
+    expect(
+      body.components.responses.CursoConInscritos.content['application/json'].example.error.code,
+    ).toBe('CURSO_CON_INSCRITOS');
     expect(body.components.schemas.CursoInstructor.properties).not.toHaveProperty('instructorId');
   });
 

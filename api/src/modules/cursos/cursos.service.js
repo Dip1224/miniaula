@@ -67,20 +67,19 @@ export function crearServicioCursos(modelos) {
     },
 
     async cambiarEstado(id, estado) {
-      await cursos.enTransaccion(async (transaction) => {
+      return cursos.enTransaccion(async (transaction) => {
         const curso = await cursoBloqueado(id, transaction);
-        if (curso.estado === estado) {
-          return;
+        if (curso.estado !== estado) {
+          if (!TRANSICIONES[curso.estado].includes(estado)) {
+            throw errorTransicionInvalida(curso.estado, estado);
+          }
+          if (estado === 'publicado') {
+            await validarQueSePuedePublicar(curso.id, transaction);
+          }
+          await cursos.cambiarEstado(curso, estado, transaction);
         }
-        if (!TRANSICIONES[curso.estado].includes(estado)) {
-          throw errorTransicionInvalida(curso.estado, estado);
-        }
-        if (estado === 'publicado') {
-          await validarQueSePuedePublicar(curso.id, transaction);
-        }
-        await cursos.cambiarEstado(curso, estado, transaction);
+        return serializarCursoInstructor(await cursoConTotales(id, transaction));
       });
-      return serializarCursoInstructor(await cursoConTotales(id));
     },
 
     async borrar(id) {

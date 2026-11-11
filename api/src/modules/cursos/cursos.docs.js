@@ -66,7 +66,7 @@ export const paths = {
       responses: {
         204: { description: 'Curso borrado' },
         ...erroresConId,
-        422: respuesta('ReglaDeNegocio'),
+        422: respuesta('CursoConInscritos'),
       },
     },
   },
