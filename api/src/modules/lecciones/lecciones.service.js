@@ -1,3 +1,4 @@
+import { AppError } from '../../errors/AppError.js';
 import {
   errorNoEncontrado,
   MENSAJE_CURSO_NO_ENCONTRADO,
@@ -19,6 +20,21 @@ function camposDe({ tipo, titulo, contenido, videoUrl, notaMinima }) {
   return tipo === 'cuestionario'
     ? { tipo, titulo, notaMinima, contenido: null, videoUrl: null }
     : { tipo, titulo, contenido, videoUrl, notaMinima: null };
+}
+
+function errorOrdenNoEsPermutacion() {
+  return new AppError(400, 'VALIDACION', 'Datos inválidos', [
+    { campo: 'orden', mensaje: 'Tiene que incluir cada lección del curso exactamente una vez' },
+  ]);
+}
+
+function esPermutacion(ids, actuales) {
+  const delCurso = new Set(actuales.map(({ id }) => id));
+  return (
+    ids.length === delCurso.size &&
+    new Set(ids).size === ids.length &&
+    ids.every((id) => delCurso.has(id))
+  );
 }
 
 export function crearServicioLecciones(modelos) {
@@ -94,6 +110,31 @@ export function crearServicioLecciones(modelos) {
         }
         await lecciones.borrar(leccion, transaction);
         await lecciones.cerrarHueco(curso.id, leccion.orden, transaction);
+      });
+    },
+
+    async reordenar(cursoId, ids) {
+      return cursos.enTransaccion(async (transaction) => {
+        const curso = await cursoBloqueado(cursoId, MENSAJE_CURSO_NO_ENCONTRADO, transaction);
+        const actuales = await lecciones.listarOrden(curso.id, transaction);
+        if (!esPermutacion(ids, actuales)) {
+          throw errorOrdenNoEsPermutacion();
+        }
+        if (await cursos.tieneInscritos(curso.id, transaction)) {
+          throw errorCursoConAvance();
+        }
+        const ordenActual = new Map(actuales.map(({ id, orden }) => [id, orden]));
+        const cambios = ids
+          .map((id, indice) => ({ id, orden: indice + 1 }))
+          .filter(({ id, orden }) => ordenActual.get(id) !== orden);
+        if (cambios.length > 0) {
+          await lecciones.diferirOrdenUnico(transaction);
+          for (const { id, orden } of cambios) {
+            await lecciones.cambiarOrden(id, orden, transaction);
+          }
+        }
+        const ordenadas = await lecciones.listarConTotales(curso.id, transaction);
+        return { lecciones: ordenadas.map(serializarLeccionInstructor) };
       });
     },
   };

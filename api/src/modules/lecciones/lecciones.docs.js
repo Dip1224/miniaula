@@ -40,6 +40,30 @@ export const paths = {
       },
     },
   },
+  '/cursos/{id}/lecciones/orden': {
+    patch: {
+      tags: ['Lecciones del instructor'],
+      summary: 'Reordena las lecciones de un curso propio',
+      description:
+        'Recibe los ids de todas las lecciones del curso en el orden nuevo; quedan numeradas 1..n. Si la lista no es exactamente el conjunto de lecciones del curso (falta una, sobra una o es de otro curso) responde 400 con `campo: "orden"` y no cambia nada. Con estudiantes inscritos responde `CURSO_CON_AVANCE`. Repetir el mismo orden no cambia nada.',
+      security: seguridad,
+      parameters: [parametroId('Id del curso')],
+      requestBody: { required: true, ...json(ref('OrdenEntrada')) },
+      responses: {
+        200: {
+          description: 'Lecciones en el orden nuevo',
+          ...json({
+            type: 'object',
+            required: ['lecciones'],
+            properties: { lecciones: { type: 'array', items: ref('LeccionInstructor') } },
+          }),
+        },
+        ...errores,
+        404: respuesta('NoEncontrado'),
+        422: respuesta('LeccionesNoReordenables'),
+      },
+    },
+  },
   '/lecciones/{id}': {
     put: {
       tags: ['Lecciones del instructor'],

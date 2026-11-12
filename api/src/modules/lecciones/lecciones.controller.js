@@ -12,5 +12,9 @@ export function crearControladorLecciones(servicio) {
       await servicio.borrar(req.leccion);
       res.status(204).end();
     },
+
+    reordenar: async (req, res) => {
+      res.json(await servicio.reordenar(req.curso.id, req.validado.body.orden));
+    },
   };
 }

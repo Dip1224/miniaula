@@ -22,12 +22,26 @@ export function crearRepositorioLecciones({ Leccion, Curso }) {
     buscarLeccionConCurso: (id) =>
       Leccion.findByPk(id, { include: [{ model: Curso, as: 'curso' }] }),
 
-    listarConTotales: (cursoId) =>
+    listarConTotales: (cursoId, transaction) =>
       Leccion.findAll({
         where: { cursoId },
         attributes: { include: TOTALES_DE_LA_LECCION },
         order: [['orden', 'ASC']],
+        transaction,
       }),
+
+    listarOrden: (cursoId, transaction) =>
+      Leccion.findAll({ where: { cursoId }, attributes: ['id', 'orden'], transaction }),
+
+    // La unicidad (curso_id, orden) se comprueba al confirmar: así se pueden mover las lecciones
+    // de a una sin chocar con el orden que otra todavía tiene.
+    diferirOrdenUnico: (transaction) =>
+      Leccion.sequelize.query('SET CONSTRAINTS lecciones_curso_orden_unico DEFERRED', {
+        transaction,
+      }),
+
+    cambiarOrden: (id, orden, transaction) =>
+      Leccion.update({ orden }, { where: { id }, transaction }),
 
     buscarConTotales: (id, transaction) =>
       Leccion.findByPk(id, { attributes: { include: TOTALES_DE_LA_LECCION }, transaction }),
