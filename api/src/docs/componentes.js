@@ -116,6 +116,22 @@ export const componentes = {
         password: { type: 'string', maxLength: 72, format: 'password' },
       },
     },
+    PerfilEntrada: {
+      type: 'object',
+      required: ['nombre'],
+      additionalProperties: false,
+      properties: {
+        nombre: { type: 'string', minLength: 2, maxLength: 80, example: 'Ana Pérez' },
+        passwordActual: {
+          type: 'string',
+          maxLength: 72,
+          format: 'password',
+          description: 'Obligatoria si se envía passwordNueva',
+        },
+        passwordNueva: { type: 'string', minLength: 8, maxLength: 72, format: 'password' },
+      },
+      description: 'passwordNueva es opcional; si se envía, requiere passwordActual',
+    },
     CursoEntrada: {
       type: 'object',
       required: ['titulo', 'categoria', 'nivel'],
@@ -209,6 +225,10 @@ export const componentes = {
     NoAutenticado: error('NO_AUTENTICADO', 'Se requiere iniciar sesión'),
     SinPermiso: error('SIN_PERMISO', 'No tienes permiso para esta acción'),
     CredencialesInvalidas: error('CREDENCIALES_INVALIDAS', 'Email o contraseña incorrectos'),
+    PasswordActualIncorrecta: error(
+      'PASSWORD_ACTUAL_INCORRECTA',
+      'La contraseña actual no es correcta',
+    ),
     EmailDuplicado: error('EMAIL_DUPLICADO', 'Ya existe una cuenta con ese email'),
     DemasiadosIntentos: error(
       'DEMASIADOS_INTENTOS',
