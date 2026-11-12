@@ -1,4 +1,12 @@
-import { errorCursoConInscritos, errorCursoSinLecciones } from '../errors/reglas.js';
+import { MENSAJE_LECCION_NO_ENCONTRADA } from '../errors/recursos.js';
+import {
+  errorCuestionarioRendido,
+  errorCursoConAvance,
+  errorCursoConInscritos,
+  errorCursoSinLecciones,
+  errorLimiteDeLecciones,
+  errorTipoNoEditable,
+} from '../errors/reglas.js';
 import {
   CATEGORIAS,
   ESTADOS_CURSO,
@@ -21,6 +29,21 @@ const ejemplo = (fabrica, description) => {
   const { code, message } = fabrica();
   return error(code, message, description);
 };
+
+const variosEjemplos = (description, fabricas) => ({
+  description,
+  content: {
+    'application/json': {
+      schema: { $ref: '#/components/schemas/Error' },
+      examples: Object.fromEntries(
+        fabricas.map((fabrica) => {
+          const { code, message } = fabrica();
+          return [code, { value: { error: { code, message, details: null } } }];
+        }),
+      ),
+    },
+  },
+});
 
 const camposCurso = {
   id: { type: 'integer', example: 1 },
@@ -195,6 +218,53 @@ export const componentes = {
         },
       },
     },
+    LeccionContenidoEntrada: {
+      type: 'object',
+      required: ['tipo', 'titulo', 'contenido'],
+      additionalProperties: false,
+      properties: {
+        tipo: { type: 'string', const: 'contenido' },
+        titulo: { type: 'string', minLength: 3, maxLength: 120, example: 'Qué es Node' },
+        contenido: { type: 'string', minLength: 1, maxLength: 20000 },
+        videoUrl: {
+          anyOf: [
+            {
+              type: 'string',
+              format: 'uri',
+              pattern: '^[hH][tT][tT][pP][sS]?://',
+              maxLength: 2048,
+            },
+            { type: 'string', const: '' },
+            { type: 'null' },
+          ],
+          description: 'http o https; vacía o ausente se guarda como null',
+        },
+      },
+    },
+    LeccionCuestionarioEntrada: {
+      type: 'object',
+      required: ['tipo', 'titulo', 'notaMinima'],
+      additionalProperties: false,
+      properties: {
+        tipo: { type: 'string', const: 'cuestionario' },
+        titulo: { type: 'string', minLength: 3, maxLength: 120, example: 'Repaso' },
+        notaMinima: { type: 'integer', minimum: 0, maximum: 100, example: 70 },
+      },
+    },
+    LeccionEntrada: {
+      description: 'Los campos dependen de `tipo`. El `orden` lo pone el servidor.',
+      oneOf: [
+        { $ref: '#/components/schemas/LeccionContenidoEntrada' },
+        { $ref: '#/components/schemas/LeccionCuestionarioEntrada' },
+      ],
+      discriminator: {
+        propertyName: 'tipo',
+        mapping: {
+          contenido: '#/components/schemas/LeccionContenidoEntrada',
+          cuestionario: '#/components/schemas/LeccionCuestionarioEntrada',
+        },
+      },
+    },
     MetaPaginacion: {
       type: 'object',
       required: ['page', 'limit', 'total', 'totalPages'],
@@ -246,6 +316,16 @@ export const componentes = {
     CursoConInscritos: ejemplo(
       errorCursoConInscritos,
       'El curso tiene estudiantes inscritos: se puede archivar, no borrar',
+    ),
+    LeccionNoEncontrada: error('NO_ENCONTRADO', MENSAJE_LECCION_NO_ENCONTRADA),
+    LimiteDeLecciones: ejemplo(errorLimiteDeLecciones, 'El curso ya tiene 100 lecciones'),
+    LeccionNoEditable: variosEjemplos(
+      'Se pidió cambiar el tipo, o la nota mínima de un cuestionario ya rendido',
+      [errorTipoNoEditable, errorCuestionarioRendido],
+    ),
+    LeccionNoBorrable: variosEjemplos(
+      'El curso tiene inscritos, o es la única lección de un curso publicado o archivado',
+      [errorCursoConAvance, errorCursoSinLecciones],
     ),
   },
 };

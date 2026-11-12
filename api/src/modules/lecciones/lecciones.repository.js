@@ -29,6 +29,24 @@ export function crearRepositorioLecciones({ Leccion, Curso }) {
         order: [['orden', 'ASC']],
       }),
 
+    buscarConTotales: (id, transaction) =>
+      Leccion.findByPk(id, { attributes: { include: TOTALES_DE_LA_LECCION }, transaction }),
+
+    ordenMaximo: async (cursoId, transaction) =>
+      (await Leccion.max('orden', { where: { cursoId }, transaction })) ?? 0,
+
+    crear: (datos, transaction) => Leccion.create(datos, { transaction }),
+
+    actualizar: (leccion, datos, transaction) => leccion.update(datos, { transaction }),
+
+    borrar: (leccion, transaction) => leccion.destroy({ transaction }),
+
+    cerrarHueco: (cursoId, orden, transaction) =>
+      Leccion.update(
+        { orden: literal('orden - 1') },
+        { where: { cursoId, orden: { [Op.gt]: orden } }, transaction },
+      ),
+
     contarDelCurso: (cursoId, transaction) => Leccion.count({ where: { cursoId }, transaction }),
 
     primerCuestionarioSinPreguntas: (cursoId, transaction) =>

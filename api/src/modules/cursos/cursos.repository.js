@@ -20,6 +20,12 @@ export function crearRepositorioCursos({ Curso, Inscripcion }) {
     bloquearCurso: (id, transaction) =>
       Curso.findByPk(id, { transaction, lock: transaction.LOCK.UPDATE }),
 
+    reabrirInscripciones: (cursoId, transaction) =>
+      Inscripcion.update(
+        { completado: false },
+        { where: { cursoId, completado: true }, transaction },
+      ),
+
     tieneInscritos: async (cursoId, transaction) =>
       (await Inscripcion.findOne({ where: { cursoId }, attributes: ['id'], transaction })) !== null,
 

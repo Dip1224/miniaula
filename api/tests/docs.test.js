@@ -116,6 +116,58 @@ describe('documentación de la API', () => {
     expect(body.components.responses.PasswordActualIncorrecta).toBeDefined();
   });
 
+  it('documenta los endpoints de lecciones del instructor con todos sus códigos', async () => {
+    const { body } = await request(crearAppDePrueba()).get('/api/openapi.json');
+    const esperados = {
+      '/cursos/{id}/lecciones': { post: ['201', '400', '401', '403', '404', '422'] },
+      '/lecciones/{id}': {
+        put: ['200', '400', '401', '403', '404', '422'],
+        delete: ['204', '400', '401', '403', '404', '422'],
+      },
+    };
+
+    for (const [ruta, metodos] of Object.entries(esperados)) {
+      for (const [metodo, codigos] of Object.entries(metodos)) {
+        const operacion = body.paths[ruta]?.[metodo];
+        expect(operacion, `${metodo} ${ruta}`).toBeDefined();
+        expect(Object.keys(operacion.responses).sort(), `${metodo} ${ruta}`).toEqual(codigos);
+      }
+    }
+    const entrada = body.components.schemas.LeccionEntrada;
+    expect(entrada.oneOf).toHaveLength(2);
+    expect(entrada.discriminator.propertyName).toBe('tipo');
+    expect(body.paths['/cursos/{id}/lecciones'].post.responses['201'].content).toEqual({
+      'application/json': { schema: { $ref: '#/components/schemas/LeccionInstructor' } },
+    });
+    const respuestas = body.components.responses;
+    const codigosDe = (nombre) => {
+      const contenido = respuestas[nombre].content['application/json'];
+      return contenido.examples
+        ? Object.values(contenido.examples).map(({ value }) => value.error.code)
+        : [contenido.example.error.code];
+    };
+    const referenciaDe = (ruta, metodo, codigo) =>
+      body.paths[ruta][metodo].responses[codigo].$ref.split('/').pop();
+
+    expect(codigosDe(referenciaDe('/cursos/{id}/lecciones', 'post', '422'))).toEqual([
+      'LIMITE_DE_LECCIONES',
+    ]);
+    expect(codigosDe(referenciaDe('/lecciones/{id}', 'put', '422'))).toEqual([
+      'TIPO_NO_EDITABLE',
+      'CURSO_CON_AVANCE',
+    ]);
+    expect(codigosDe(referenciaDe('/lecciones/{id}', 'delete', '422'))).toEqual([
+      'CURSO_CON_AVANCE',
+      'CURSO_SIN_LECCIONES',
+    ]);
+    for (const metodo of ['put', 'delete']) {
+      const nombre = referenciaDe('/lecciones/{id}', metodo, '404');
+      expect(respuestas[nombre].content['application/json'].example.error.message).toBe(
+        'Lección no encontrada',
+      );
+    }
+  });
+
   it('sirve Swagger UI en /api/docs/', async () => {
     const respuesta = await request(crearAppDePrueba()).get('/api/docs/');
 
