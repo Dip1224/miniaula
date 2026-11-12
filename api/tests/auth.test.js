@@ -24,18 +24,25 @@ function detallesDe(respuesta) {
 }
 
 describe('POST /api/auth/register', () => {
-  it('crea la cuenta, responde 201 sin hash ni token y guarda un hash bcrypt', async () => {
+  it('crea la cuenta, responde 201 con la sesión iniciada y guarda un hash bcrypt', async () => {
     const respuesta = await registrar(registroValido);
 
     expect(respuesta.status).toBe(201);
-    expect(respuesta.body).toEqual({
+    expect(Object.keys(respuesta.body).sort()).toEqual(['token', 'usuario']);
+    expect(respuesta.body.usuario).toEqual({
       id: expect.any(Number),
       nombre: 'Ana Pérez',
       email: 'ana@miniaula.test',
       rol: 'estudiante',
       creadoEn: expect.stringMatching(/Z$/),
     });
-    const guardado = await modelos.Usuario.scope('conPasswordHash').findByPk(respuesta.body.id);
+    expect(verificarToken(respuesta.body.token, config.jwt)).toMatchObject({
+      id: respuesta.body.usuario.id,
+      rol: 'estudiante',
+    });
+    const guardado = await modelos.Usuario.scope('conPasswordHash').findByPk(
+      respuesta.body.usuario.id,
+    );
     expect(guardado.passwordHash).not.toBe(registroValido.password);
     expect(await bcrypt.compare(registroValido.password, guardado.passwordHash)).toBe(true);
   });
@@ -44,14 +51,14 @@ describe('POST /api/auth/register', () => {
     const respuesta = await registrar({ ...registroValido, email: '  ANA@Miniaula.TEST ' });
 
     expect(respuesta.status).toBe(201);
-    expect(respuesta.body.email).toBe('ana@miniaula.test');
+    expect(respuesta.body.usuario.email).toBe('ana@miniaula.test');
   });
 
   it('acepta registrarse como instructor', async () => {
     const respuesta = await registrar({ ...registroValido, rol: 'instructor' });
 
     expect(respuesta.status).toBe(201);
-    expect(respuesta.body.rol).toBe('instructor');
+    expect(respuesta.body.usuario.rol).toBe('instructor');
   });
 
   it('email repetido (aunque cambien las mayúsculas) → 409 EMAIL_DUPLICADO', async () => {
@@ -70,6 +77,7 @@ describe('POST /api/auth/register', () => {
     ['email de más de 254 caracteres', { email: `${'a'.repeat(250)}@x.co` }, 'email'],
     ['contraseña de 7 caracteres', { password: '1234567' }, 'password'],
     ['contraseña de 73 caracteres', { password: 'a'.repeat(73) }, 'password'],
+    ['contraseña de 37 caracteres pero 73 bytes', { password: `${'ñ'.repeat(36)}A` }, 'password'],
     ['rol inexistente', { rol: 'admin' }, 'rol'],
   ])('%s → 400 con el campo señalado', async (_nombre, cambio, campo) => {
     const respuesta = await registrar({ ...registroValido, ...cambio });
@@ -149,6 +157,11 @@ describe('POST /api/auth/login', () => {
   it.each([
     ['sin contraseña', { email: 'ana@miniaula.test' }, ['password']],
     ['contraseña vacía', { email: 'ana@miniaula.test', password: '' }, ['password']],
+    [
+      'contraseña de 37 caracteres pero 73 bytes',
+      { email: 'ana@miniaula.test', password: `${'ñ'.repeat(36)}A` },
+      ['password'],
+    ],
     ['sin email', { password: 'x' }, ['email']],
     ['campo no permitido', { email: 'a@b.co', password: 'x', rol: 'instructor' }, ['rol']],
   ])('%s → 400', async (_nombre, cuerpo, campos) => {

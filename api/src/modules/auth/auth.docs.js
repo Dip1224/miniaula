@@ -9,11 +9,10 @@ export const paths = {
     post: {
       tags: ['Autenticación'],
       summary: 'Crea una cuenta',
-      description:
-        'El email se guarda en minúsculas. No inicia sesión: después hay que llamar a `/auth/login`.',
+      description: 'El email se guarda en minúsculas. Devuelve la sesión ya iniciada.',
       requestBody: { required: true, ...json(ref('RegistroEntrada')) },
       responses: {
-        201: { description: 'Cuenta creada', ...json(ref('Usuario')) },
+        201: { description: 'Cuenta creada y sesión iniciada', ...json(ref('Sesion')) },
         400: respuesta('Validacion'),
         409: respuesta('EmailDuplicado'),
       },

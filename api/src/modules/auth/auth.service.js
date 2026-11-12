@@ -20,7 +20,7 @@ export function crearServicioAuth({ config, modelos }) {
     async registrar({ nombre, email, password, rol }) {
       const passwordHash = await bcrypt.hash(password, COSTO_BCRYPT);
       const usuario = await usuarios.crear({ nombre, email, passwordHash, rol });
-      return serializarUsuario(usuario);
+      return { token: firmarToken(usuario, config.jwt), usuario: serializarUsuario(usuario) };
     },
 
     async iniciarSesion({ email, password }) {
