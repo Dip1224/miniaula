@@ -185,9 +185,16 @@ export const componentes = {
         titulo: { type: 'string', minLength: 3, maxLength: 120, example: 'Qué es Node' },
         contenido: { type: 'string', minLength: 1, maxLength: 20000 },
         videoUrl: {
-          type: ['string', 'null'],
-          format: 'uri',
-          maxLength: 2048,
+          anyOf: [
+            {
+              type: 'string',
+              format: 'uri',
+              pattern: '^[hH][tT][tT][pP][sS]?://',
+              maxLength: 2048,
+            },
+            { type: 'string', const: '' },
+            { type: 'null' },
+          ],
           description: 'http o https; vacía o ausente se guarda como null',
         },
       },
