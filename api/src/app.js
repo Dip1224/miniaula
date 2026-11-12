@@ -6,6 +6,7 @@ import { crearRutasDocs } from './docs/docs.routes.js';
 import { errores } from './middlewares/errores.js';
 import { crearLimiteLogin } from './middlewares/limiteLogin.js';
 import { noEncontrado } from './middlewares/noEncontrado.js';
+import { crearRutasAuth } from './modules/auth/auth.routes.js';
 import { crearRutasCursos } from './modules/cursos/cursos.routes.js';
 import { crearRutasSalud } from './modules/salud/salud.routes.js';
 
@@ -33,6 +34,7 @@ export function crearApp(config, { modelos } = {}) {
 
   app.use('/api', crearRutasDocs());
   app.use('/api', crearRutasSalud(dependencias));
+  app.use('/api', crearRutasAuth(dependencias));
   app.use('/api', crearRutasCursos(dependencias));
 
   app.use(noEncontrado);
