@@ -25,7 +25,8 @@ export const paths = {
       responses: {
         200: { description: 'Perfil actualizado', ...json(ref('Usuario')) },
         400: respuesta('Validacion'),
-        401: respuesta('PasswordActualInvalida'),
+        401: respuesta('NoAutenticado'),
+        422: respuesta('PasswordActualIncorrecta'),
       },
     },
   },

@@ -16,6 +16,6 @@ export function errorCredencialesInvalidas() {
   return new AppError(401, 'CREDENCIALES_INVALIDAS', 'Email o contraseña incorrectos');
 }
 
-export function errorPasswordActualInvalida() {
-  return new AppError(401, 'PASSWORD_ACTUAL_INVALIDA', 'La contraseña actual no es correcta');
+export function errorPasswordActualIncorrecta() {
+  return new AppError(422, 'PASSWORD_ACTUAL_INCORRECTA', 'La contraseña actual no es correcta');
 }

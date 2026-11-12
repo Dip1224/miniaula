@@ -102,7 +102,7 @@ describe('documentación de la API', () => {
   it('documenta el perfil propio con sus códigos', async () => {
     const { body } = await request(crearAppDePrueba()).get('/api/openapi.json');
     const esperados = {
-      '/users/me': { get: ['200', '401'], put: ['200', '400', '401'] },
+      '/users/me': { get: ['200', '401'], put: ['200', '400', '401', '422'] },
     };
 
     for (const [ruta, metodos] of Object.entries(esperados)) {
@@ -113,7 +113,7 @@ describe('documentación de la API', () => {
       }
     }
     expect(body.components.schemas.PerfilEntrada).toBeDefined();
-    expect(body.components.responses.PasswordActualInvalida).toBeDefined();
+    expect(body.components.responses.PasswordActualIncorrecta).toBeDefined();
   });
 
   it('sirve Swagger UI en /api/docs/', async () => {

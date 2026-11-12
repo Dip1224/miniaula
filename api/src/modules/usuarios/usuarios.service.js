@@ -1,5 +1,5 @@
 import bcrypt from 'bcrypt';
-import { errorPasswordActualInvalida } from '../../errors/auth.js';
+import { errorPasswordActualIncorrecta } from '../../errors/auth.js';
 import { serializarUsuario } from '../../utils/serializadores.js';
 import { crearRepositorioUsuarios } from './usuarios.repository.js';
 
@@ -22,7 +22,7 @@ export function crearServicioUsuarios(modelos) {
       }
       if (passwordNueva) {
         if (!(await bcrypt.compare(passwordActual, usuario.passwordHash))) {
-          throw errorPasswordActualInvalida();
+          throw errorPasswordActualIncorrecta();
         }
         datos.passwordHash = await bcrypt.hash(passwordNueva, COSTO_BCRYPT);
       }

@@ -69,7 +69,7 @@ describe('PUT /api/users/me', () => {
     const respuesta = await request(app)
       .put('/api/users/me')
       .set(cabeceraDe(yo, config))
-      .send({ passwordActual: 'clave-vieja-1', passwordNueva: 'clave-nueva-1' });
+      .send({ nombre: yo.nombre, passwordActual: 'clave-vieja-1', passwordNueva: 'clave-nueva-1' });
 
     expect(respuesta.status).toBe(200);
     expect(respuesta.body.nombre).toBe(yo.nombre);
@@ -79,7 +79,7 @@ describe('PUT /api/users/me', () => {
     expect(entrar.status).toBe(200);
   });
 
-  it('contraseña actual incorrecta → 401 PASSWORD_ACTUAL_INVALIDA y no cambia nada', async () => {
+  it('contraseña actual incorrecta → 422 PASSWORD_ACTUAL_INCORRECTA y no cambia nada', async () => {
     const yo = await crearUsuario(modelos, {
       email: 'ana@miniaula.test',
       password: 'clave-vieja-1',
@@ -88,10 +88,10 @@ describe('PUT /api/users/me', () => {
     const respuesta = await request(app)
       .put('/api/users/me')
       .set(cabeceraDe(yo, config))
-      .send({ passwordActual: 'incorrecta', passwordNueva: 'clave-nueva-1' });
+      .send({ nombre: yo.nombre, passwordActual: 'incorrecta', passwordNueva: 'clave-nueva-1' });
 
-    expect(respuesta.status).toBe(401);
-    expect(respuesta.body.error.code).toBe('PASSWORD_ACTUAL_INVALIDA');
+    expect(respuesta.status).toBe(422);
+    expect(respuesta.body.error.code).toBe('PASSWORD_ACTUAL_INCORRECTA');
     const entrar = await request(app)
       .post('/api/auth/login')
       .send({ email: 'ana@miniaula.test', password: 'clave-vieja-1' });
@@ -104,19 +104,38 @@ describe('PUT /api/users/me', () => {
     const respuesta = await request(app)
       .put('/api/users/me')
       .set(cabeceraDe(yo, config))
-      .send({ passwordNueva: 'clave-nueva-1' });
+      .send({ nombre: yo.nombre, passwordNueva: 'clave-nueva-1' });
 
     expect(respuesta.status).toBe(400);
     expect(detallesDe(respuesta)).toEqual(['passwordActual']);
   });
 
-  it('cuerpo vacío → 400', async () => {
+  it('falta nombre → 400 señalando nombre', async () => {
     const yo = await crearUsuario(modelos);
 
     const respuesta = await request(app).put('/api/users/me').set(cabeceraDe(yo, config)).send({});
 
     expect(respuesta.status).toBe(400);
-    expect(respuesta.body.error.code).toBe('VALIDACION');
+    expect(detallesDe(respuesta)).toEqual(['nombre']);
+  });
+
+  it('passwordNueva de 37 caracteres pero 73 bytes → 400 señalando passwordNueva', async () => {
+    const yo = await crearUsuario(modelos, {
+      email: 'ana@miniaula.test',
+      password: 'clave-vieja-1',
+    });
+
+    const respuesta = await request(app)
+      .put('/api/users/me')
+      .set(cabeceraDe(yo, config))
+      .send({
+        nombre: yo.nombre,
+        passwordActual: 'clave-vieja-1',
+        passwordNueva: `${'ñ'.repeat(36)}A`,
+      });
+
+    expect(respuesta.status).toBe(400);
+    expect(detallesDe(respuesta)).toEqual(['passwordNueva']);
   });
 
   it.each([
