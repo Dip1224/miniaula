@@ -168,6 +168,39 @@ describe('documentación de la API', () => {
     }
   });
 
+  it('documenta el reordenamiento de lecciones con todos sus códigos', async () => {
+    const { body } = await request(crearAppDePrueba()).get('/api/openapi.json');
+    const operacion = body.paths['/cursos/{id}/lecciones/orden']?.patch;
+
+    expect(operacion).toBeDefined();
+    expect(Object.keys(operacion.responses).sort()).toEqual([
+      '200',
+      '400',
+      '401',
+      '403',
+      '404',
+      '422',
+    ]);
+    expect(operacion.requestBody.content['application/json'].schema).toEqual({
+      $ref: '#/components/schemas/OrdenEntrada',
+    });
+    const entrada = body.components.schemas.OrdenEntrada;
+    expect(entrada.required).toEqual(['orden']);
+    expect(entrada.properties.orden).toMatchObject({
+      minItems: 1,
+      maxItems: 100,
+      uniqueItems: true,
+    });
+    const lecciones =
+      operacion.responses['200'].content['application/json'].schema.properties.lecciones;
+    expect(lecciones.items).toEqual({ $ref: '#/components/schemas/LeccionInstructor' });
+    const nombre422 = operacion.responses['422'].$ref.split('/').pop();
+    expect(
+      body.components.responses[nombre422].content['application/json'].example.error.code,
+    ).toBe('CURSO_CON_AVANCE');
+    expect(operacion.responses['404'].$ref).toBe('#/components/responses/NoEncontrado');
+  });
+
   it('sirve Swagger UI en /api/docs/', async () => {
     const respuesta = await request(crearAppDePrueba()).get('/api/docs/');
 

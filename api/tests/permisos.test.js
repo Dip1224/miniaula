@@ -40,6 +40,12 @@ const ENDPOINTS = [
     ...DE_LECCION,
   },
   { metodo: 'delete', ruta: (id) => `/api/lecciones/${id}`, conId: true, ...DE_LECCION },
+  {
+    metodo: 'patch',
+    ruta: (id) => `/api/cursos/${id}/lecciones/orden`,
+    body: cuerpoInvalido,
+    conId: true,
+  },
 ];
 
 const nombre = ({ metodo, ruta }) => `${metodo.toUpperCase()} ${ruta(':id')}`;
