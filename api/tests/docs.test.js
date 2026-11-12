@@ -83,6 +83,39 @@ describe('documentación de la API', () => {
     expect(body.components.schemas.CursoInstructor.properties).not.toHaveProperty('instructorId');
   });
 
+  it('documenta register y login con sus códigos, incluido el 429', async () => {
+    const { body } = await request(crearAppDePrueba()).get('/api/openapi.json');
+    const esperados = {
+      '/auth/register': ['201', '400', '409'],
+      '/auth/login': ['200', '400', '401', '429'],
+    };
+
+    for (const [ruta, codigos] of Object.entries(esperados)) {
+      const operacion = body.paths[ruta]?.post;
+      expect(operacion, ruta).toBeDefined();
+      expect(Object.keys(operacion.responses).sort(), ruta).toEqual(codigos);
+    }
+    expect(body.components.schemas.RegistroEntrada).toBeDefined();
+    expect(body.components.schemas.LoginEntrada).toBeDefined();
+  });
+
+  it('documenta el perfil propio con sus códigos', async () => {
+    const { body } = await request(crearAppDePrueba()).get('/api/openapi.json');
+    const esperados = {
+      '/users/me': { get: ['200', '401'], put: ['200', '400', '401', '422'] },
+    };
+
+    for (const [ruta, metodos] of Object.entries(esperados)) {
+      for (const [metodo, codigos] of Object.entries(metodos)) {
+        const operacion = body.paths[ruta]?.[metodo];
+        expect(operacion, `${metodo} ${ruta}`).toBeDefined();
+        expect(Object.keys(operacion.responses).sort(), `${metodo} ${ruta}`).toEqual(codigos);
+      }
+    }
+    expect(body.components.schemas.PerfilEntrada).toBeDefined();
+    expect(body.components.responses.PasswordActualIncorrecta).toBeDefined();
+  });
+
   it('documenta los endpoints de lecciones del instructor con todos sus códigos', async () => {
     const { body } = await request(crearAppDePrueba()).get('/api/openapi.json');
     const esperados = {
