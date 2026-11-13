@@ -1,23 +1,36 @@
-export async function listarMisCursos(_filtros) {
-  throw new Error('sin implementar');
+import { api } from './api.js';
+
+function rutaCurso(id) {
+  return `/cursos/${encodeURIComponent(id)}`;
 }
 
-export async function obtenerMiCurso(_id) {
-  throw new Error('sin implementar');
+export async function listarMisCursos({ page, limit, estado }) {
+  const params = estado ? { page, limit, estado } : { page, limit };
+  const respuesta = await api.get('/instructor/cursos', { params });
+  return respuesta.data;
 }
 
-export async function crearCurso(_datos) {
-  throw new Error('sin implementar');
+export async function obtenerMiCurso(id) {
+  const respuesta = await api.get(`/instructor${rutaCurso(id)}`);
+  return respuesta.data;
 }
 
-export async function actualizarCurso(_id, _datos) {
-  throw new Error('sin implementar');
+export async function crearCurso(datos) {
+  const respuesta = await api.post('/cursos', datos);
+  return respuesta.data;
 }
 
-export async function eliminarCurso(_id) {
-  throw new Error('sin implementar');
+export async function actualizarCurso(id, datos) {
+  const respuesta = await api.put(rutaCurso(id), datos);
+  return respuesta.data;
 }
 
-export async function cambiarEstadoCurso(_id, _estado) {
-  throw new Error('sin implementar');
+export async function eliminarCurso(id) {
+  const respuesta = await api.delete(rutaCurso(id));
+  return respuesta.data;
+}
+
+export async function cambiarEstadoCurso(id, estado) {
+  const respuesta = await api.patch(`${rutaCurso(id)}/estado`, { estado });
+  return respuesta.data;
 }

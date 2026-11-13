@@ -196,7 +196,7 @@ describe('MisCursosInstructor', () => {
     await montar('/instructor/cursos?estado=archivado');
 
     expect(contenedor.textContent).not.toContain('Todavía no creaste cursos');
-    expect(contenedor.textContent).toContain('Archivado');
+    expect(contenedor.textContent).toContain('No tienes cursos archivados');
   });
 
   it('pagina con anterior y siguiente según meta y conserva el filtro', async () => {
