@@ -10,6 +10,7 @@ import {
   eliminarCurso,
   obtenerMiCurso,
 } from '../services/cursosInstructor.js';
+import { eliminarLeccion, reordenarLecciones } from '../services/lecciones.js';
 import EditorCurso from './EditorCurso.jsx';
 
 vi.mock('../services/cursosInstructor.js', () => ({
@@ -18,6 +19,13 @@ vi.mock('../services/cursosInstructor.js', () => ({
   actualizarCurso: vi.fn(),
   cambiarEstadoCurso: vi.fn(),
   eliminarCurso: vi.fn(),
+}));
+
+vi.mock('../services/lecciones.js', () => ({
+  crearLeccion: vi.fn(),
+  actualizarLeccion: vi.fn(),
+  eliminarLeccion: vi.fn(),
+  reordenarLecciones: vi.fn(),
 }));
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
@@ -399,5 +407,221 @@ describe('EditorCurso: estado y borrado', () => {
 
     expect(boton('Eliminar curso').disabled).toBe(true);
     expect(contenedor.textContent).toContain('3 inscritos');
+  });
+});
+
+function leccion(id, orden, cambios = {}) {
+  return {
+    id,
+    titulo: `Lección ${id}`,
+    tipo: 'contenido',
+    orden,
+    contenido: 'Texto',
+    videoUrl: null,
+    notaMinima: null,
+    totalPreguntas: 0,
+    rendida: false,
+    ...cambios,
+  };
+}
+
+function tresLecciones() {
+  return [
+    leccion(11, 1, { titulo: 'Qué es React' }),
+    leccion(12, 2, { titulo: 'Componentes' }),
+    leccion(13, 3, {
+      titulo: 'Repaso',
+      tipo: 'cuestionario',
+      contenido: null,
+      notaMinima: 70,
+      totalPreguntas: 0,
+    }),
+  ];
+}
+
+function filas() {
+  return [...contenedor.querySelectorAll('[aria-label="Lecciones del curso"] li')];
+}
+
+function titulosEnOrden() {
+  return filas().map((fila) => fila.querySelector('h3').textContent);
+}
+
+function botonEn(fila, texto) {
+  return [...fila.querySelectorAll('button')].find((b) => b.textContent === texto);
+}
+
+function enlace(texto) {
+  return [...contenedor.querySelectorAll('a')].find((a) => a.textContent.includes(texto));
+}
+
+async function montarConLecciones(cambios = {}) {
+  obtenerMiCurso.mockResolvedValue(
+    cursoDetalle({ totalLecciones: 3, lecciones: tresLecciones(), ...cambios }),
+  );
+  return montar('/instructor/cursos/7');
+}
+
+describe('EditorCurso: lecciones', () => {
+  it('muestra las lecciones en orden con su tipo', async () => {
+    await montarConLecciones();
+
+    expect(titulosEnOrden()).toEqual(['Qué es React', 'Componentes', 'Repaso']);
+    expect(filas()[0].textContent).toContain('Contenido');
+    expect(filas()[2].textContent).toContain('Cuestionario');
+  });
+
+  it('un cuestionario sin preguntas lo avisa y enlaza a sus preguntas', async () => {
+    await montarConLecciones();
+
+    expect(filas()[2].textContent).toContain('Este cuestionario todavía no tiene preguntas');
+    expect(filas()[2].querySelector('a[href="/instructor/lecciones/13/preguntas"]')).not.toBeNull();
+    expect(filas()[0].textContent).not.toContain('preguntas');
+  });
+
+  it('cada lección enlaza a su editor y hay un enlace para agregar otra', async () => {
+    await montarConLecciones();
+
+    expect(filas()[1].querySelector('a[href="/instructor/cursos/7/lecciones/12"]')).not.toBeNull();
+    expect(enlace('Agregar lección').getAttribute('href')).toBe(
+      '/instructor/cursos/7/lecciones/nueva',
+    );
+  });
+
+  it('sin lecciones lo dice y deja agregar la primera', async () => {
+    obtenerMiCurso.mockResolvedValue(cursoDetalle({ totalLecciones: 0, lecciones: [] }));
+    await montar('/instructor/cursos/7');
+
+    expect(contenedor.textContent).toContain('Este curso todavía no tiene lecciones');
+    expect(enlace('Agregar lección')).toBeDefined();
+  });
+
+  it('la primera no se puede subir y la última no se puede bajar', async () => {
+    await montarConLecciones();
+    const [primera, segunda, ultima] = filas();
+
+    expect(botonEn(primera, 'Subir').disabled).toBe(true);
+    expect(botonEn(primera, 'Bajar').disabled).toBe(false);
+    expect(botonEn(segunda, 'Subir').disabled).toBe(false);
+    expect(botonEn(ultima, 'Bajar').disabled).toBe(true);
+  });
+
+  it('bajar manda la lista completa en el orden nuevo y muestra el de la respuesta', async () => {
+    const [a, b, c] = tresLecciones();
+    reordenarLecciones.mockResolvedValue({
+      lecciones: [
+        { ...b, orden: 1 },
+        { ...a, orden: 2 },
+        { ...c, orden: 3 },
+      ],
+    });
+    await montarConLecciones();
+
+    await pulsar(botonEn(filas()[0], 'Bajar'));
+
+    expect(reordenarLecciones).toHaveBeenCalledWith(7, [12, 11, 13]);
+    expect(titulosEnOrden()).toEqual(['Componentes', 'Qué es React', 'Repaso']);
+  });
+
+  it('mientras reordena, los botones de las lecciones quedan deshabilitados', async () => {
+    reordenarLecciones.mockReturnValue(new Promise(() => {}));
+    await montarConLecciones();
+
+    await pulsar(botonEn(filas()[1], 'Subir'));
+
+    expect(reordenarLecciones).toHaveBeenCalledTimes(1);
+    expect(botonEn(filas()[1], 'Bajar').disabled).toBe(true);
+    expect(botonEn(filas()[0], 'Eliminar').disabled).toBe(true);
+  });
+
+  it('un 400 al reordenar recarga la lista y avisa que cambió', async () => {
+    reordenarLecciones.mockRejectedValue(
+      errorDeApi(400, {
+        code: 'VALIDACION',
+        message: 'Datos inválidos',
+        details: [{ campo: 'orden', mensaje: 'No coincide con las lecciones del curso' }],
+      }),
+    );
+    await montarConLecciones();
+    obtenerMiCurso.mockResolvedValue(
+      cursoDetalle({ totalLecciones: 2, lecciones: tresLecciones().slice(1) }),
+    );
+
+    await pulsar(botonEn(filas()[0], 'Bajar'));
+    await esperar();
+
+    expect(obtenerMiCurso).toHaveBeenCalledTimes(2);
+    expect(alerta()).toContain('Las lecciones cambiaron; vuelve a intentarlo');
+    expect(titulosEnOrden()).toEqual(['Componentes', 'Repaso']);
+  });
+
+  it('un 422 al reordenar se muestra y el orden no cambia', async () => {
+    reordenarLecciones.mockRejectedValue(
+      errorDeApi(422, {
+        code: 'CURSO_CON_AVANCE',
+        message: 'El curso tiene estudiantes inscritos',
+      }),
+    );
+    await montarConLecciones();
+
+    await pulsar(botonEn(filas()[0], 'Bajar'));
+
+    expect(alerta()).toContain('El curso tiene estudiantes inscritos');
+    expect(titulosEnOrden()).toEqual(['Qué es React', 'Componentes', 'Repaso']);
+  });
+
+  it('con inscritos, subir, bajar y eliminar quedan deshabilitados con el motivo a la vista', async () => {
+    await montarConLecciones({ estado: 'publicado', totalInscritos: 2 });
+
+    for (const fila of filas()) {
+      expect(botonEn(fila, 'Subir').disabled).toBe(true);
+      expect(botonEn(fila, 'Bajar').disabled).toBe(true);
+      expect(botonEn(fila, 'Eliminar').disabled).toBe(true);
+    }
+    expect(contenedor.textContent).toContain(
+      'Con estudiantes inscritos no se pueden reordenar ni eliminar lecciones',
+    );
+    expect(enlace('Agregar lección')).toBeDefined();
+    expect(filas()[0].querySelector('a[href="/instructor/cursos/7/lecciones/11"]')).not.toBeNull();
+  });
+
+  it('eliminar una lección pide confirmación en la página; cancelar no borra', async () => {
+    await montarConLecciones();
+
+    await pulsar(botonEn(filas()[1], 'Eliminar'));
+    expect(contenedor.textContent).toContain('¿Eliminar «Componentes»?');
+
+    await pulsar(boton('Cancelar'));
+    expect(eliminarLeccion).not.toHaveBeenCalled();
+    expect(contenedor.textContent).not.toContain('¿Eliminar «Componentes»?');
+  });
+
+  it('confirmar elimina la lección, renumera las siguientes y baja el total', async () => {
+    eliminarLeccion.mockResolvedValue('');
+    await montarConLecciones();
+
+    await pulsar(botonEn(filas()[0], 'Eliminar'));
+    await pulsar(boton('Sí, eliminar lección'));
+
+    expect(eliminarLeccion).toHaveBeenCalledWith(11);
+    expect(titulosEnOrden()).toEqual(['Componentes', 'Repaso']);
+    expect(filas()[0].textContent).toContain('1.');
+    expect(contenedor.textContent).toContain('2 lecciones');
+  });
+
+  it('un 422 al eliminar una lección se muestra y la lista queda igual', async () => {
+    eliminarLeccion.mockRejectedValue(
+      errorDeApi(422, {
+        code: 'CURSO_SIN_LECCIONES',
+        message: 'Un curso publicado necesita al menos una lección',
+      }),
+    );
+    await montarConLecciones();
+
+    await pulsar(botonEn(filas()[2], 'Eliminar'));
+    await pulsar(boton('Sí, eliminar lección'));
+
+    expect(alerta()).toContain('Un curso publicado necesita al menos una lección');
+    expect(titulosEnOrden()).toEqual(['Qué es React', 'Componentes', 'Repaso']);
   });
 });
