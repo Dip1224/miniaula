@@ -8,6 +8,7 @@ const Inicio = lazy(() => import('./pages/Inicio.jsx'));
 const NoEncontrada = lazy(() => import('./pages/NoEncontrada.jsx'));
 const MisCursosInstructor = lazy(() => import('./pages/MisCursosInstructor.jsx'));
 const EditorCurso = lazy(() => import('./pages/EditorCurso.jsx'));
+const EditorLeccion = lazy(() => import('./pages/EditorLeccion.jsx'));
 
 export function App() {
   return (
@@ -20,6 +21,11 @@ export function App() {
               <Route path="instructor/cursos" element={<MisCursosInstructor />} />
               <Route path="instructor/cursos/nuevo" element={<EditorCurso />} />
               <Route path="instructor/cursos/:id" element={<EditorCurso />} />
+              <Route
+                path="instructor/cursos/:cursoId/lecciones/nueva"
+                element={<EditorLeccion />}
+              />
+              <Route path="instructor/cursos/:cursoId/lecciones/:id" element={<EditorLeccion />} />
               <Route path="instructor/*" element={<NoEncontrada />} />
             </Route>
             <Route path="*" element={<NoEncontrada />} />
