@@ -245,4 +245,30 @@ describe('documentación de la API', () => {
     const ejemplos = body.components.responses[nombre].content['application/json'].examples;
     expect(Object.keys(ejemplos)).toEqual(['CURSO_CON_AVANCE', 'CUESTIONARIO_SIN_PREGUNTAS']);
   });
+
+  it('documenta lectura del dueño, crear y editar preguntas con sus reglas de negocio', async () => {
+    const { body } = await request(crearAppDePrueba()).get('/api/openapi.json');
+    const codigos = (operacion) => Object.keys(operacion.responses).sort();
+    const ejemplos = (operacion) => {
+      const nombre = operacion.responses['422'].$ref.split('/').pop();
+      return Object.keys(
+        body.components.responses[nombre].content['application/json'].examples ?? {},
+      );
+    };
+
+    const lectura = body.paths['/instructor/lecciones/{id}']?.get;
+    const crear = body.paths['/lecciones/{id}/preguntas']?.post;
+    const editar = body.paths['/preguntas/{id}']?.put;
+
+    expect(codigos(lectura)).toEqual(['200', '400', '401', '403', '404']);
+    expect(codigos(crear)).toEqual(['201', '400', '401', '403', '404', '422']);
+    expect(codigos(editar)).toEqual(['200', '400', '401', '403', '404', '422']);
+    expect(ejemplos(crear)).toEqual(['LECCION_NO_ES_CUESTIONARIO', 'CURSO_CON_AVANCE']);
+    expect(body.components.schemas.PreguntaEntrada.required).toContain('indiceCorrecto');
+    expect(Object.keys(body.components.schemas.Pregunta.properties)).toEqual([
+      'id',
+      'enunciado',
+      'opciones',
+    ]);
+  });
 });
