@@ -1,8 +1,10 @@
 import { useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router';
+import { useNavigate, useParams } from 'react-router';
 import { AccionesEstado } from '../components/AccionesEstado.jsx';
 import { EstadoRemoto } from '../components/EstadoRemoto.jsx';
 import { FormularioCurso } from '../components/FormularioCurso.jsx';
+import { ListaLecciones } from '../components/ListaLecciones.jsx';
+import { PaginaEditor } from '../components/PaginaEditor.jsx';
 import { interpretarErrorDeApi } from '../formularios/erroresDeApi.js';
 import { useFetch } from '../hooks/useFetch.js';
 import {
@@ -12,17 +14,14 @@ import {
   eliminarCurso,
   obtenerMiCurso,
 } from '../services/cursosInstructor.js';
-
-const ID_MAXIMO = 2_147_483_647;
+import { eliminarLeccion, reordenarLecciones } from '../services/lecciones.js';
+import { esIdValido } from '../utils/ids.js';
+import { moverLeccion } from '../utils/ordenLecciones.js';
 
 const AVISO = {
   ok: 'border-emerald-200 bg-emerald-50 text-emerald-800',
   error: 'border-red-200 bg-red-50 text-red-800',
 };
-
-function esIdValido(id) {
-  return /^[1-9]\d{0,9}$/.test(id) && Number(id) <= ID_MAXIMO;
-}
 
 function mensajeDeError(error) {
   return interpretarErrorDeApi(error).general ?? 'Ocurrió un error inesperado';
@@ -30,17 +29,18 @@ function mensajeDeError(error) {
 
 function Pagina({ titulo, children }) {
   return (
-    <main className="mx-auto w-full max-w-3xl px-4 py-6 sm:py-10">
-      <Link
-        to="/instructor/cursos"
-        className="inline-flex min-h-11 items-center text-sm text-slate-600 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-slate-900"
-      >
-        ← Volver a mis cursos
-      </Link>
-      <h1 className="mt-2 text-2xl font-bold text-slate-900 sm:text-3xl">{titulo}</h1>
-      <div className="mt-6 flex flex-col gap-6">{children}</div>
-    </main>
+    <PaginaEditor titulo={titulo} volverA="/instructor/cursos" textoVolver="← Volver a mis cursos">
+      {children}
+    </PaginaEditor>
   );
+}
+
+function sinLecciones({ lecciones: _lecciones, ...curso }) {
+  return curso;
+}
+
+function renumerar(lecciones) {
+  return lecciones.map((leccion, indice) => ({ ...leccion, orden: indice + 1 }));
 }
 
 function Aviso({ aviso }) {
@@ -72,8 +72,10 @@ function CrearCurso() {
 
 function DetalleCurso({ cursoInicial }) {
   const navigate = useNavigate();
-  const [curso, setCurso] = useState(cursoInicial);
+  const [curso, setCurso] = useState(() => sinLecciones(cursoInicial));
+  const [lecciones, setLecciones] = useState(cursoInicial.lecciones ?? []);
   const [aviso, setAviso] = useState(null);
+  const [avisoLecciones, setAvisoLecciones] = useState(null);
   const [ocupado, setOcupado] = useState(false);
 
   async function guardar(datos) {
@@ -112,6 +114,58 @@ function DetalleCurso({ cursoInicial }) {
     }
   }
 
+  // Si la lista cambió en otra pestaña, el servidor responde 400 a la permutación:
+  // se trae el curso de nuevo para que el próximo intento parta de la lista real.
+  async function recargarLecciones() {
+    try {
+      const fresco = await obtenerMiCurso(curso.id);
+      setCurso((previo) => ({ ...previo, ...sinLecciones(fresco) }));
+      setLecciones(fresco.lecciones ?? []);
+    } catch {
+      // Se queda la lista que había; el aviso ya pide volver a intentarlo.
+    }
+  }
+
+  async function mover(indice, direccion) {
+    const ids = lecciones.map((leccion) => leccion.id);
+    const nuevoOrden = moverLeccion(ids, indice, direccion);
+    if (nuevoOrden === ids) return;
+
+    setOcupado(true);
+    setAvisoLecciones(null);
+    try {
+      const respuesta = await reordenarLecciones(curso.id, nuevoOrden);
+      setLecciones(respuesta.lecciones);
+    } catch (error) {
+      if (error?.response?.status === 400) {
+        await recargarLecciones();
+        setAvisoLecciones({
+          tipo: 'error',
+          texto: 'Las lecciones cambiaron; vuelve a intentarlo.',
+        });
+      } else {
+        setAvisoLecciones({ tipo: 'error', texto: mensajeDeError(error) });
+      }
+    } finally {
+      setOcupado(false);
+    }
+  }
+
+  async function quitarLeccion(leccion) {
+    setOcupado(true);
+    setAvisoLecciones(null);
+    try {
+      await eliminarLeccion(leccion.id);
+      setLecciones((previas) => renumerar(previas.filter(({ id }) => id !== leccion.id)));
+      setCurso((previo) => ({ ...previo, totalLecciones: previo.totalLecciones - 1 }));
+      setAvisoLecciones({ tipo: 'ok', texto: 'Lección eliminada.' });
+    } catch (error) {
+      setAvisoLecciones({ tipo: 'error', texto: mensajeDeError(error) });
+    } finally {
+      setOcupado(false);
+    }
+  }
+
   return (
     <>
       <Aviso aviso={aviso} />
@@ -127,6 +181,16 @@ function DetalleCurso({ cursoInicial }) {
         bloqueado={ocupado}
         alEnviar={guardar}
       />
+      <ListaLecciones
+        cursoId={curso.id}
+        lecciones={lecciones}
+        conInscritos={curso.totalInscritos > 0}
+        ocupado={ocupado}
+        alMover={mover}
+        alEliminar={quitarLeccion}
+      >
+        <Aviso aviso={avisoLecciones} />
+      </ListaLecciones>
     </>
   );
 }
