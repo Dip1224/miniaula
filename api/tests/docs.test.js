@@ -201,6 +201,27 @@ describe('documentación de la API', () => {
     expect(operacion.responses['404'].$ref).toBe('#/components/responses/NoEncontrado');
   });
 
+  it('documenta el catálogo público sin quitar lo del instructor en las mismas rutas', async () => {
+    const { body } = await request(crearAppDePrueba()).get('/api/openapi.json');
+
+    expect(Object.keys(body.paths['/cursos']).sort()).toEqual(['get', 'post']);
+    expect(Object.keys(body.paths['/cursos/{id}']).sort()).toEqual(['delete', 'get', 'put']);
+    expect(Object.keys(body.paths['/cursos'].get.responses).sort()).toEqual(['200', '400']);
+    expect(Object.keys(body.paths['/cursos/{id}'].get.responses).sort()).toEqual([
+      '200',
+      '400',
+      '404',
+    ]);
+    for (const operacion of [body.paths['/cursos'].get, body.paths['/cursos/{id}'].get]) {
+      expect(operacion.security).toBeUndefined();
+    }
+    for (const esquema of ['CursoCatalogo', 'CursoDetalle', 'LeccionTemario']) {
+      expect(body.components.schemas[esquema], esquema).toBeDefined();
+    }
+    expect(body.components.schemas.CursoCatalogo.properties).not.toHaveProperty('instructorId');
+    expect(body.components.schemas.LeccionTemario.properties).not.toHaveProperty('contenido');
+  });
+
   it('sirve Swagger UI en /api/docs/', async () => {
     const respuesta = await request(crearAppDePrueba()).get('/api/docs/');
 
