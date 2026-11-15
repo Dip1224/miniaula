@@ -1,7 +1,9 @@
 import { Link, useSearchParams } from 'react-router';
 import { EstadoRemoto } from '../components/EstadoRemoto.jsx';
+import { InsigniaEstado } from '../components/InsigniaEstado.jsx';
 import { useFetch } from '../hooks/useFetch.js';
 import { listarMisCursos } from '../services/cursosInstructor.js';
+import { cantidad } from '../utils/formato.js';
 import {
   ESTADOS_CURSO,
   ETIQUETAS_CATEGORIA,
@@ -18,12 +20,6 @@ const VACIO_POR_ESTADO = {
   archivado: 'No tienes cursos archivados.',
 };
 
-const COLOR_ESTADO = {
-  borrador: 'border-slate-300 bg-slate-100 text-slate-700',
-  publicado: 'border-emerald-200 bg-emerald-50 text-emerald-800',
-  archivado: 'border-amber-200 bg-amber-50 text-amber-800',
-};
-
 const BOTON_SECUNDARIO =
   'inline-flex min-h-11 items-center justify-center rounded-md border border-slate-300 px-4 text-sm font-medium text-slate-700 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-slate-900 disabled:cursor-not-allowed disabled:opacity-50';
 
@@ -33,10 +29,6 @@ function leerPagina(valor) {
 
 function leerEstado(valor) {
   return ESTADOS_CURSO.includes(valor) ? valor : undefined;
-}
-
-function cantidad(n, singular, plural) {
-  return `${n} ${n === 1 ? singular : plural}`;
 }
 
 function mensajeVacio(estado, meta) {
@@ -52,11 +44,7 @@ function TarjetaCurso({ curso }) {
         <h2 className="min-w-0 text-base font-semibold break-words text-slate-900">
           {curso.titulo}
         </h2>
-        <span
-          className={`rounded-full border px-2 py-0.5 text-xs font-medium ${COLOR_ESTADO[curso.estado] ?? COLOR_ESTADO.borrador}`}
-        >
-          {etiqueta(ETIQUETAS_ESTADO_CURSO, curso.estado)}
-        </span>
+        <InsigniaEstado estado={curso.estado} />
       </div>
       <p className="mt-1 text-sm text-slate-600">
         {etiqueta(ETIQUETAS_CATEGORIA, curso.categoria)} · {etiqueta(ETIQUETAS_NIVEL, curso.nivel)}
