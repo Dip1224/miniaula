@@ -1,5 +1,9 @@
 export function crearControladorLecciones(servicio) {
   return {
+    detalle: async (req, res) => {
+      res.json(await servicio.detalle(req.leccion));
+    },
+
     crear: async (req, res) => {
       res.status(201).json(await servicio.crear(req.curso.id, req.validado.body));
     },
