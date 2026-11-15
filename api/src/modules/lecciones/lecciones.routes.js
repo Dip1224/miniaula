@@ -5,7 +5,7 @@ import { requerirRol } from '../../middlewares/requerirRol.js';
 import { validar } from '../../middlewares/validar.js';
 import { esquemaParamsId } from '../../utils/parametros.js';
 import { crearControladorLecciones } from './lecciones.controller.js';
-import { esquemaLeccionEntrada } from './lecciones.schemas.js';
+import { esquemaLeccionEntrada, esquemaOrdenEntrada } from './lecciones.schemas.js';
 import { crearServicioLecciones } from './lecciones.service.js';
 
 export function crearRutasLecciones({ config, modelos }) {
@@ -33,6 +33,14 @@ export function crearRutasLecciones({ config, modelos }) {
     controlador.actualizar,
   );
   rutas.delete('/lecciones/:id', ...instructor, idDeLaRuta, leccionPropia, controlador.borrar);
+  rutas.patch(
+    '/cursos/:id/lecciones/orden',
+    ...instructor,
+    idDeLaRuta,
+    cargarCursoPropio({ modelos }),
+    validar({ body: esquemaOrdenEntrada }),
+    controlador.reordenar,
+  );
 
   return rutas;
 }

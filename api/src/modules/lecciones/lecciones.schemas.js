@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { MAXIMO_LECCIONES_POR_CURSO } from '../../utils/catalogos.js';
+import { idEntero } from '../../utils/parametros.js';
 
 function esUrlHttp(texto) {
   try {
@@ -38,3 +40,15 @@ export const esquemaLeccionEntrada = z.discriminatedUnion('tipo', [
   leccionDeContenido,
   cuestionario,
 ]);
+
+export const esquemaOrdenEntrada = z
+  .object({
+    orden: z
+      .array(z.number().pipe(idEntero))
+      .min(1)
+      .max(MAXIMO_LECCIONES_POR_CURSO)
+      .refine((ids) => new Set(ids).size === ids.length, {
+        message: 'No puede repetir una lección',
+      }),
+  })
+  .strict();

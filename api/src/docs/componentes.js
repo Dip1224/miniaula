@@ -11,6 +11,7 @@ import {
   CATEGORIAS,
   ESTADOS_CURSO,
   ESTADOS_PEDIBLES_CURSO,
+  MAXIMO_LECCIONES_POR_CURSO,
   NIVELES,
   TIPOS_LECCION,
 } from '../utils/catalogos.js';
@@ -265,6 +266,23 @@ export const componentes = {
         },
       },
     },
+    OrdenEntrada: {
+      type: 'object',
+      required: ['orden'],
+      additionalProperties: false,
+      properties: {
+        orden: {
+          type: 'array',
+          minItems: 1,
+          maxItems: MAXIMO_LECCIONES_POR_CURSO,
+          uniqueItems: true,
+          items: { type: 'integer', minimum: 1, maximum: 2147483647 },
+          description:
+            'Los ids de **todas** las lecciones del curso, cada uno una vez, en el orden nuevo',
+          example: [3, 1, 2],
+        },
+      },
+    },
     MetaPaginacion: {
       type: 'object',
       required: ['page', 'limit', 'total', 'totalPages'],
@@ -322,6 +340,10 @@ export const componentes = {
     LeccionNoEditable: variosEjemplos(
       'Se pidió cambiar el tipo, o la nota mínima de un cuestionario ya rendido',
       [errorTipoNoEditable, errorCuestionarioRendido],
+    ),
+    LeccionesNoReordenables: ejemplo(
+      errorCursoConAvance,
+      'El curso tiene estudiantes inscritos: sus lecciones no se reordenan',
     ),
     LeccionNoBorrable: variosEjemplos(
       'El curso tiene inscritos, o es la única lección de un curso publicado o archivado',
