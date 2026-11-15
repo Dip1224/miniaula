@@ -37,6 +37,25 @@ export function serializarCurso(curso) {
   return { id, titulo, descripcion, categoria, nivel, estado, creadoEn: aIso(creadoEn) };
 }
 
+export function serializarCursoCatalogo(curso) {
+  return {
+    ...serializarCurso(curso),
+    totalLecciones: entero(plano(curso).totalLecciones, 'totalLecciones'),
+  };
+}
+
+export function serializarLeccionTemario(leccion) {
+  const { id, titulo, tipo, orden } = plano(leccion);
+  return { id, titulo, tipo, orden };
+}
+
+export function serializarCursoDetalle(curso, lecciones) {
+  return {
+    ...serializarCursoCatalogo(curso),
+    lecciones: lecciones.map(serializarLeccionTemario),
+  };
+}
+
 export function serializarCursoInstructor(curso) {
   const { totalLecciones, totalInscritos } = plano(curso);
   return {
