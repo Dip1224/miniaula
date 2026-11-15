@@ -4,5 +4,7 @@ export function crearRepositorioPreguntas({ Pregunta, Leccion, Curso }) {
       Pregunta.findByPk(id, {
         include: [{ model: Leccion, as: 'leccion', include: [{ model: Curso, as: 'curso' }] }],
       }),
+
+    borrar: (pregunta) => pregunta.destroy(),
   };
 }

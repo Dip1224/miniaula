@@ -227,4 +227,22 @@ describe('documentación de la API', () => {
     expect(respuesta.headers['content-security-policy']).toBeDefined();
     expect(respuesta.headers['content-security-policy']).not.toContain('upgrade-insecure-requests');
   });
+
+  it('documenta el borrado de preguntas con sus dos reglas de negocio', async () => {
+    const { body } = await request(crearAppDePrueba()).get('/api/openapi.json');
+    const operacion = body.paths['/preguntas/{id}']?.delete;
+
+    expect(operacion).toBeDefined();
+    expect(Object.keys(operacion.responses).sort()).toEqual([
+      '204',
+      '400',
+      '401',
+      '403',
+      '404',
+      '422',
+    ]);
+    const nombre = operacion.responses['422'].$ref.split('/').pop();
+    const ejemplos = body.components.responses[nombre].content['application/json'].examples;
+    expect(Object.keys(ejemplos)).toEqual(['CURSO_CON_AVANCE', 'CUESTIONARIO_SIN_PREGUNTAS']);
+  });
 });

@@ -27,11 +27,8 @@ export function errorCursoConAvance() {
   );
 }
 
-export function errorCuestionarioRendido() {
-  return reglaDeNegocio(
-    'CURSO_CON_AVANCE',
-    'Este cuestionario ya fue rendido: no se puede cambiar su nota mínima',
-  );
+export function errorCuestionarioRendido(restriccion = 'no se puede cambiar su nota mínima') {
+  return reglaDeNegocio('CURSO_CON_AVANCE', `Este cuestionario ya fue rendido: ${restriccion}`);
 }
 
 export function errorTipoNoEditable() {
