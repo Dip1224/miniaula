@@ -29,6 +29,11 @@ function EnlacesConSesion({ usuario, alCerrarSesion }) {
       <span className="hidden max-w-48 truncate px-2 text-sm text-slate-600 md:inline">
         {usuario.nombre}
       </span>
+      {usuario.rol === 'instructor' && (
+        <NavLink to="/instructor/cursos" className={claseEnlace}>
+          Mis cursos
+        </NavLink>
+      )}
       <NavLink to="/perfil" className={claseEnlace}>
         Perfil
       </NavLink>
