@@ -134,14 +134,19 @@ En la web, dentro de `web/`: `npm test` (no necesita la base), `npm run lint` y 
 
 ## Usuarios de prueba
 
-Se cargan solos la primera vez que arranca la API (o con `npm run db:seed`), solo si la base está vacía:
+Se cargan solos la primera vez que arranca la API (o con `npm run db:seed`). Todos usan la contraseña
+`MiniAula2026!`, guardada con bcrypt:
 
-| Rol | Email | Contraseña |
+| Rol | Email | Qué tiene |
 |---|---|---|
-| Instructor | `instructor@miniaula.test` | `MiniAula2026!` |
-| Estudiante | `estudiante@miniaula.test` | `MiniAula2026!` |
+| Instructor | `instructor@miniaula.test` | 2 cursos publicados y "Git en equipo" en borrador (sin inscritos, para reordenar) |
+| Instructor | `instructor2@miniaula.test` | 1 curso publicado y 1 archivado |
+| Estudiante | `estudiante@miniaula.test` | Sin inscripciones: para recorrer la inscripción desde cero |
+| Estudiante | `estudiante2@miniaula.test` | Avance a medias y un cuestionario reprobado en "JavaScript desde cero" |
+| Estudiante | `estudiante3@miniaula.test` | "Inglés para reuniones de trabajo" terminado y avance en otro curso |
 
-Las contraseñas se guardan con bcrypt.
+Los cursos publicados tienen 5 lecciones y dos cuestionarios cada uno. El seed no duplica nada: los usuarios solo se
+crean si no existen y los cursos solo si la base no tiene ninguno.
 
 ## Documentación de la API
 
