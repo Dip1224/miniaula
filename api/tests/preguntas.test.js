@@ -1,6 +1,7 @@
 import request from 'supertest';
 import { afterAll, describe, expect, it } from 'vitest';
 import { crearAppConBase } from './app-de-prueba.js';
+import { crearAyudantesDeBloqueo } from './ayudantes/bloqueo.js';
 import { crearCurso, crearLeccion, crearPregunta, inscribir } from './ayudantes/cursos.js';
 import { cabeceraDe, crearUsuario } from './ayudantes/sesion.js';
 
@@ -37,6 +38,8 @@ async function rendir(curso, leccion) {
     mejorNota: 50,
   });
 }
+
+const { mientrasBloqueaElCurso } = crearAyudantesDeBloqueo(modelos);
 
 const crear = (leccion, usuario, cuerpo) =>
   request(app)
@@ -232,5 +235,79 @@ describe('PUT /api/preguntas/:id', () => {
     expect(respuesta.body.error.code).toBe('CURSO_CON_AVANCE');
     const [guardada] = await enLaBase(leccion);
     expect(guardada.enunciado).toBe('¿Cuánto es 1 + 1?');
+  });
+});
+
+describe('concurrencia con el bloqueo del curso', () => {
+  const nueva = { enunciado: '¿Dos más dos?', opciones: ['3', '4', '5'], indiceCorrecto: 1 };
+
+  it('crear una pregunta a la vez que se rinde el cuestionario espera y responde CURSO_CON_AVANCE', async () => {
+    const { yo, curso, leccion } = await escenario({ estado: 'publicado', preguntas: 1 });
+    const estudiante = await crearUsuario(modelos);
+    const inscripcion = await inscribir(modelos, estudiante, curso);
+
+    const respuesta = await mientrasBloqueaElCurso(
+      curso,
+      (transaction) =>
+        modelos.Progreso.create(
+          { inscripcionId: inscripcion.id, leccionId: leccion.id, intentos: 1, mejorNota: 50 },
+          { transaction },
+        ),
+      () => crear(leccion, yo, nueva),
+    );
+
+    expect(respuesta.status).toBe(422);
+    expect(respuesta.body.error.code).toBe('CURSO_CON_AVANCE');
+    expect(await enLaBase(leccion)).toHaveLength(1);
+  });
+
+  it('editar una pregunta a la vez que se rinde el cuestionario espera y no la cambia', async () => {
+    const { yo, curso, leccion, preguntas } = await escenario({
+      estado: 'publicado',
+      preguntas: 1,
+    });
+    const estudiante = await crearUsuario(modelos);
+    const inscripcion = await inscribir(modelos, estudiante, curso);
+
+    const respuesta = await mientrasBloqueaElCurso(
+      curso,
+      (transaction) =>
+        modelos.Progreso.create(
+          { inscripcionId: inscripcion.id, leccionId: leccion.id, intentos: 1, mejorNota: 50 },
+          { transaction },
+        ),
+      () => editar(preguntas[0], yo, nueva),
+    );
+
+    expect(respuesta.status).toBe(422);
+    expect(respuesta.body.error.code).toBe('CURSO_CON_AVANCE');
+    const [guardada] = await enLaBase(leccion);
+    expect(guardada.enunciado).toBe('¿Cuánto es 1 + 1?');
+  });
+
+  it('crear en un curso que se borra a la vez responde 404 y no deja la pregunta', async () => {
+    const { yo, curso, leccion } = await escenario({ estado: 'borrador' });
+
+    const respuesta = await mientrasBloqueaElCurso(
+      curso,
+      (transaction) => modelos.Curso.destroy({ where: { id: curso.id }, transaction }),
+      () => crear(leccion, yo, nueva),
+    );
+
+    expect(respuesta.status).toBe(404);
+    expect(await enLaBase(leccion)).toHaveLength(0);
+  });
+
+  it('editar una pregunta que otra petición borra a la vez responde 404', async () => {
+    const { yo, curso, preguntas } = await escenario({ estado: 'borrador', preguntas: 1 });
+
+    const respuesta = await mientrasBloqueaElCurso(
+      curso,
+      (transaction) => modelos.Pregunta.destroy({ where: { id: preguntas[0].id }, transaction }),
+      () => editar(preguntas[0], yo, nueva),
+    );
+
+    expect(respuesta.status).toBe(404);
+    expect(respuesta.body.error.message).toBe('Pregunta no encontrada');
   });
 });
