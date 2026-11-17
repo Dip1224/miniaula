@@ -12,8 +12,9 @@ import {
   errorTipoNoEditable,
 } from '../../errors/reglas.js';
 import { MAXIMO_LECCIONES_POR_CURSO } from '../../utils/catalogos.js';
-import { serializarLeccionInstructor } from '../../utils/serializadores.js';
+import { serializarLeccionInstructor, serializarPregunta } from '../../utils/serializadores.js';
 import { crearRepositorioCursos } from '../cursos/cursos.repository.js';
+import { crearRepositorioPreguntas } from '../preguntas/preguntas.repository.js';
 import { crearRepositorioLecciones } from './lecciones.repository.js';
 
 function camposDe({ tipo, titulo, contenido, videoUrl, notaMinima }) {
@@ -40,6 +41,7 @@ function esPermutacion(ids, actuales) {
 export function crearServicioLecciones(modelos) {
   const cursos = crearRepositorioCursos(modelos);
   const lecciones = crearRepositorioLecciones(modelos);
+  const preguntas = crearRepositorioPreguntas(modelos);
 
   async function cursoBloqueado(cursoId, mensajeNoEncontrado, transaction) {
     const curso = await cursos.bloquearCurso(cursoId, transaction);
@@ -58,6 +60,15 @@ export function crearServicioLecciones(modelos) {
   }
 
   return {
+    async detalle(leccionCargada) {
+      const leccion = await leccionReleida(leccionCargada.id);
+      const deLaLeccion = await preguntas.listarDeLeccion(leccion.id);
+      return {
+        ...serializarLeccionInstructor(leccion),
+        preguntas: deLaLeccion.map(serializarPregunta),
+      };
+    },
+
     async crear(cursoId, datos) {
       return cursos.enTransaccion(async (transaction) => {
         const curso = await cursoBloqueado(cursoId, MENSAJE_CURSO_NO_ENCONTRADO, transaction);

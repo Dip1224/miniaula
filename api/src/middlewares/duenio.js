@@ -3,6 +3,7 @@ import {
   errorNoEncontrado,
   MENSAJE_CURSO_NO_ENCONTRADO,
   MENSAJE_LECCION_NO_ENCONTRADA,
+  MENSAJE_PREGUNTA_NO_ENCONTRADA,
 } from '../errors/recursos.js';
 import { crearRepositorioCursos } from '../modules/cursos/cursos.repository.js';
 import { crearRepositorioLecciones } from '../modules/lecciones/lecciones.repository.js';
@@ -54,7 +55,7 @@ export function cargarPreguntaPropia({ modelos }) {
   const preguntas = crearRepositorioPreguntas(modelos);
   return crearCargador('cargarPreguntaPropia', {
     cargar: preguntas.buscarPreguntaConCurso,
-    mensajeNoEncontrado: 'Pregunta no encontrada',
+    mensajeNoEncontrado: MENSAJE_PREGUNTA_NO_ENCONTRADA,
     recursos: (pregunta) => ({
       pregunta,
       leccion: pregunta.leccion,

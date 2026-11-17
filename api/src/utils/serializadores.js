@@ -75,6 +75,11 @@ export function serializarLeccion(leccion) {
   return { id, titulo, tipo, orden, contenido, videoUrl, notaMinima };
 }
 
+export function serializarPregunta(pregunta) {
+  const { id, enunciado, opciones } = plano(pregunta);
+  return { id, enunciado, opciones };
+}
+
 export function serializarLeccionInstructor(leccion) {
   const { totalPreguntas, rendida } = plano(leccion);
   return {

@@ -1,7 +1,7 @@
 import request from 'supertest';
 import { afterAll, describe, expect, it } from 'vitest';
 import { crearAppConBase } from './app-de-prueba.js';
-import { crearCurso, crearLeccion } from './ayudantes/cursos.js';
+import { crearCurso, crearLeccion, crearPregunta } from './ayudantes/cursos.js';
 import { cabeceraDe, crearUsuario } from './ayudantes/sesion.js';
 
 const { app, config, modelos, cerrar } = crearAppConBase();
@@ -13,6 +13,8 @@ afterAll(async () => {
 const cuerpoInvalido = {};
 
 const DE_LECCION = { recurso: 'leccion', noEncontrado: 'Lección no encontrada' };
+
+const DE_PREGUNTA = { recurso: 'pregunta', noEncontrado: 'Pregunta no encontrada' };
 
 const ENDPOINTS = [
   { metodo: 'post', ruta: () => '/api/cursos', body: cuerpoInvalido },
@@ -46,6 +48,22 @@ const ENDPOINTS = [
     body: cuerpoInvalido,
     conId: true,
   },
+  { metodo: 'get', ruta: (id) => `/api/instructor/lecciones/${id}`, conId: true, ...DE_LECCION },
+  {
+    metodo: 'post',
+    ruta: (id) => `/api/lecciones/${id}/preguntas`,
+    body: cuerpoInvalido,
+    conId: true,
+    ...DE_LECCION,
+  },
+  {
+    metodo: 'put',
+    ruta: (id) => `/api/preguntas/${id}`,
+    body: cuerpoInvalido,
+    conId: true,
+    ...DE_PREGUNTA,
+  },
+  { metodo: 'delete', ruta: (id) => `/api/preguntas/${id}`, conId: true, ...DE_PREGUNTA },
 ];
 
 const nombre = ({ metodo, ruta }) => `${metodo.toUpperCase()} ${ruta(':id')}`;
@@ -61,7 +79,9 @@ async function escenario() {
   const estudiante = await crearUsuario(modelos);
   const curso = await crearCurso(modelos, duenio);
   const leccion = await crearLeccion(modelos, curso);
-  return { duenio, ajeno, estudiante, curso, leccion };
+  const cuestionario = await crearLeccion(modelos, curso, { orden: 2, tipo: 'cuestionario' });
+  const pregunta = await crearPregunta(modelos, cuestionario);
+  return { duenio, ajeno, estudiante, curso, leccion, pregunta };
 }
 
 const idDe = ({ recurso = 'curso' }, escenarioCreado) => escenarioCreado[recurso].id;
