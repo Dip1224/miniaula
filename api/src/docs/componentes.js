@@ -63,6 +63,17 @@ const camposCurso = {
   totalInscritos: { type: 'integer', example: 0 },
 };
 
+const camposCatalogo = {
+  id: camposCurso.id,
+  titulo: camposCurso.titulo,
+  descripcion: camposCurso.descripcion,
+  categoria: camposCurso.categoria,
+  nivel: camposCurso.nivel,
+  estado: camposCurso.estado,
+  creadoEn: camposCurso.creadoEn,
+  totalLecciones: camposCurso.totalLecciones,
+};
+
 const CursoInstructor = {
   type: 'object',
   required: Object.keys(camposCurso),
@@ -185,6 +196,29 @@ export const componentes = {
           enum: [...ESTADOS_PEDIBLES_CURSO],
           description: 'Nunca se vuelve a borrador',
         },
+      },
+    },
+    CursoCatalogo: {
+      type: 'object',
+      required: Object.keys(camposCatalogo),
+      properties: camposCatalogo,
+    },
+    CursoDetalle: {
+      type: 'object',
+      required: [...Object.keys(camposCatalogo), 'lecciones'],
+      properties: {
+        ...camposCatalogo,
+        lecciones: { type: 'array', items: { $ref: '#/components/schemas/LeccionTemario' } },
+      },
+    },
+    LeccionTemario: {
+      type: 'object',
+      required: ['id', 'titulo', 'tipo', 'orden'],
+      properties: {
+        id: { type: 'integer', example: 1 },
+        titulo: { type: 'string', example: 'Qué es Node' },
+        tipo: { type: 'string', enum: [...TIPOS_LECCION] },
+        orden: { type: 'integer', minimum: 1, example: 1 },
       },
     },
     CursoInstructor,

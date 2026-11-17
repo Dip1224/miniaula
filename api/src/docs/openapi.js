@@ -1,4 +1,5 @@
 import { paths as pathsAuth } from '../modules/auth/auth.docs.js';
+import { paths as pathsCatalogo } from '../modules/catalogo/catalogo.docs.js';
 import { paths as pathsCursos } from '../modules/cursos/cursos.docs.js';
 import { paths as pathsLecciones } from '../modules/lecciones/lecciones.docs.js';
 import { paths as pathsPreguntas } from '../modules/preguntas/preguntas.docs.js';
@@ -10,10 +11,26 @@ const PATHS_POR_MODULO = [
   pathsSalud,
   pathsAuth,
   pathsUsuarios,
+  pathsCatalogo,
   pathsCursos,
   pathsLecciones,
   pathsPreguntas,
 ];
+
+function unirPaths(modulos) {
+  const paths = {};
+  for (const modulo of modulos) {
+    for (const [ruta, operaciones] of Object.entries(modulo)) {
+      for (const metodo of Object.keys(operaciones)) {
+        if (paths[ruta]?.[metodo]) {
+          throw new Error(`${metodo.toUpperCase()} ${ruta} está documentado dos veces`);
+        }
+      }
+      paths[ruta] = { ...paths[ruta], ...operaciones };
+    }
+  }
+  return paths;
+}
 
 export function crearEspecificacion() {
   return {
@@ -25,7 +42,7 @@ export function crearEspecificacion() {
         'API REST de MiniAula. Los errores siempre tienen la forma { error: { code, message, details } }.',
     },
     servers: [{ url: '/api' }],
-    paths: Object.assign({}, ...PATHS_POR_MODULO),
+    paths: unirPaths(PATHS_POR_MODULO),
     components: componentes,
   };
 }

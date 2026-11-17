@@ -2,6 +2,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { crearConexion } from '../src/db/sequelize.js';
 import {
   serializarCurso,
+  serializarCursoCatalogo,
+  serializarCursoDetalle,
   serializarCursoInstructor,
   serializarLeccion,
   serializarLeccionInstructor,
@@ -238,5 +240,50 @@ describe('serializarLeccionInstructor', () => {
     ['con rendida como texto', { totalPreguntas: 0, rendida: 'true' }, /rendida/],
   ])('%s lanza un error en vez de inventar el valor', (_caso, totales, campo) => {
     expect(() => serializarLeccionInstructor({ ...leccionPlana, ...totales })).toThrow(campo);
+  });
+});
+
+describe('serializadores del catálogo', () => {
+  const curso = {
+    id: 4,
+    titulo: 'Node',
+    descripcion: null,
+    categoria: 'programacion',
+    nivel: 'basico',
+    estado: 'publicado',
+    instructorId: 9,
+    creadoEn: new Date('2026-11-10T14:00:00.000Z'),
+    totalLecciones: '2',
+    totalInscritos: 7,
+  };
+
+  it('serializarCursoCatalogo deja solo la lista explícita', () => {
+    expect(serializarCursoCatalogo(curso)).toEqual({
+      id: 4,
+      titulo: 'Node',
+      descripcion: null,
+      categoria: 'programacion',
+      nivel: 'basico',
+      estado: 'publicado',
+      creadoEn: '2026-11-10T14:00:00.000Z',
+      totalLecciones: 2,
+    });
+  });
+
+  it.each([undefined, null, '', -1, 1.5])('lanza error si totalLecciones es %j', (total) => {
+    expect(() => serializarCursoCatalogo({ ...curso, totalLecciones: total })).toThrow(
+      /totalLecciones/,
+    );
+  });
+
+  it('serializarCursoDetalle suma el temario sin contenido ni nota', () => {
+    const detalle = serializarCursoDetalle(curso, [
+      { id: 1, titulo: 'Intro', tipo: 'contenido', orden: 1, contenido: 'x', notaMinima: 50 },
+    ]);
+
+    expect(detalle.estado).toBe('publicado');
+    expect(detalle.lecciones).toEqual([{ id: 1, titulo: 'Intro', tipo: 'contenido', orden: 1 }]);
+    expect(Object.keys(detalle)).not.toContain('instructorId');
+    expect(Object.keys(detalle)).not.toContain('totalInscritos');
   });
 });

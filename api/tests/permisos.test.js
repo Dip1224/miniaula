@@ -147,13 +147,17 @@ describe.each(ENDPOINTS.map((endpoint) => [nombre(endpoint), endpoint]))('%s', (
 });
 
 describe('rutas de otros módulos', () => {
-  it.each(['/api/cursos', '/api/cursos/1', '/api/lecciones/1'])(
+  it.each([
+    ['/api/cursos', 200],
+    ['/api/cursos/1', 404],
+    ['/api/lecciones/1', 404],
+  ])(
     'GET %s sin token no pasa por la autenticación de los cursos del instructor',
-    async (ruta) => {
+    async (ruta, estado) => {
       const respuesta = await request(app).get(ruta);
 
       expect(respuesta.status).not.toBe(401);
-      expect(respuesta.status).toBe(404);
+      expect(respuesta.status).toBe(estado);
     },
   );
 });
