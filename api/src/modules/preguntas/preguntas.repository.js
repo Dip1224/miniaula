@@ -12,9 +12,9 @@ export function crearRepositorioPreguntas({ Pregunta, Leccion, Curso }) {
     listarDeLeccion: (leccionId) =>
       Pregunta.findAll({ where: { leccionId }, order: [['id', 'ASC']] }),
 
-    crear: (datos) => Pregunta.create(datos),
+    crear: (datos, transaction) => Pregunta.create(datos, { transaction }),
 
-    actualizar: (pregunta, datos) => pregunta.update(datos),
+    actualizar: (pregunta, datos, transaction) => pregunta.update(datos, { transaction }),
 
     borrar: (pregunta, transaction) => pregunta.destroy({ transaction }),
   };
