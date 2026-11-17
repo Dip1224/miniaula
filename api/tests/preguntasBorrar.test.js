@@ -162,4 +162,20 @@ describe('DELETE /api/preguntas/:id', () => {
     expect(respuesta.body.error.code).toBe('CURSO_CON_AVANCE');
     expect(await totalEnLaBase(leccion)).toBe(2);
   });
+
+  it('dos borrados simultáneos de la misma pregunta dan 204 y 404', async () => {
+    const { yo, curso, leccion, preguntas } = await cuestionario({
+      estado: 'publicado',
+      preguntas: 2,
+    });
+
+    const respuestas = await mientrasBloqueaElCurso(
+      curso,
+      async () => {},
+      () => Promise.all([borrar(preguntas[0], yo), borrar(preguntas[0], yo)]),
+    );
+
+    expect(respuestas.map((r) => r.status).sort()).toEqual([204, 404]);
+    expect(await totalEnLaBase(leccion)).toBe(1);
+  });
 });
