@@ -4,6 +4,7 @@ import {
   errorCursoConAvance,
   errorCursoConInscritos,
   errorCursoSinLecciones,
+  errorCuestionarioSinPreguntas,
   errorLimiteDeLecciones,
   errorTipoNoEditable,
 } from '../errors/reglas.js';
@@ -344,6 +345,11 @@ export const componentes = {
     LeccionesNoReordenables: ejemplo(
       errorCursoConAvance,
       'El curso tiene estudiantes inscritos: sus lecciones no se reordenan',
+    ),
+    PreguntaNoEncontrada: error('NO_ENCONTRADO', 'Pregunta no encontrada'),
+    PreguntaNoBorrable: variosEjemplos(
+      'El cuestionario ya fue rendido, o es la última pregunta de un curso publicado o archivado',
+      [errorCuestionarioRendido, () => errorCuestionarioSinPreguntas('Repaso final')],
     ),
     LeccionNoBorrable: variosEjemplos(
       'El curso tiene inscritos, o es la única lección de un curso publicado o archivado',

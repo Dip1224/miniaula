@@ -9,6 +9,7 @@ import { noEncontrado } from './middlewares/noEncontrado.js';
 import { crearRutasAuth } from './modules/auth/auth.routes.js';
 import { crearRutasCursos } from './modules/cursos/cursos.routes.js';
 import { crearRutasLecciones } from './modules/lecciones/lecciones.routes.js';
+import { crearRutasPreguntas } from './modules/preguntas/preguntas.routes.js';
 import { crearRutasSalud } from './modules/salud/salud.routes.js';
 import { crearRutasUsuarios } from './modules/usuarios/usuarios.routes.js';
 
@@ -40,6 +41,7 @@ export function crearApp(config, { modelos } = {}) {
   app.use('/api', crearRutasUsuarios(dependencias));
   app.use('/api', crearRutasCursos(dependencias));
   app.use('/api', crearRutasLecciones(dependencias));
+  app.use('/api', crearRutasPreguntas(dependencias));
 
   app.use(noEncontrado);
   app.use(errores);
