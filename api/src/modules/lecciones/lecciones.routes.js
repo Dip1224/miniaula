@@ -16,6 +16,13 @@ export function crearRutasLecciones({ config, modelos }) {
   const cuerpoLeccion = validar({ body: esquemaLeccionEntrada });
   const rutas = Router();
 
+  rutas.get(
+    '/instructor/lecciones/:id',
+    ...instructor,
+    idDeLaRuta,
+    leccionPropia,
+    controlador.detalle,
+  );
   rutas.post(
     '/cursos/:id/lecciones',
     ...instructor,

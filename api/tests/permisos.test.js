@@ -48,6 +48,21 @@ const ENDPOINTS = [
     body: cuerpoInvalido,
     conId: true,
   },
+  { metodo: 'get', ruta: (id) => `/api/instructor/lecciones/${id}`, conId: true, ...DE_LECCION },
+  {
+    metodo: 'post',
+    ruta: (id) => `/api/lecciones/${id}/preguntas`,
+    body: cuerpoInvalido,
+    conId: true,
+    ...DE_LECCION,
+  },
+  {
+    metodo: 'put',
+    ruta: (id) => `/api/preguntas/${id}`,
+    body: cuerpoInvalido,
+    conId: true,
+    ...DE_PREGUNTA,
+  },
   { metodo: 'delete', ruta: (id) => `/api/preguntas/${id}`, conId: true, ...DE_PREGUNTA },
 ];
 

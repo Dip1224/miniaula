@@ -5,9 +5,11 @@ import {
   errorCursoConInscritos,
   errorCursoSinLecciones,
   errorCuestionarioSinPreguntas,
+  errorLeccionNoEsCuestionario,
   errorLimiteDeLecciones,
   errorTipoNoEditable,
 } from '../errors/reglas.js';
+import { MAXIMO_OPCIONES } from '../modules/preguntas/preguntas.schemas.js';
 import {
   CATEGORIAS,
   ESTADOS_CURSO,
@@ -16,6 +18,8 @@ import {
   NIVELES,
   TIPOS_LECCION,
 } from '../utils/catalogos.js';
+
+const errorPreguntasRendidas = () => errorCuestionarioRendido('no se pueden cambiar sus preguntas');
 
 const error = (code, message, description = message) => ({
   description,
@@ -220,6 +224,48 @@ export const componentes = {
         },
       },
     },
+    LeccionInstructorDetalle: {
+      allOf: [
+        { $ref: '#/components/schemas/LeccionInstructor' },
+        {
+          type: 'object',
+          required: ['preguntas'],
+          properties: {
+            preguntas: { type: 'array', items: { $ref: '#/components/schemas/Pregunta' } },
+          },
+        },
+      ],
+    },
+    Pregunta: {
+      type: 'object',
+      required: ['id', 'enunciado', 'opciones'],
+      properties: {
+        id: { type: 'integer', example: 1 },
+        enunciado: { type: 'string', example: '¿Cuánto es 1 + 1?' },
+        opciones: { type: 'array', items: { type: 'string' }, example: ['1', '2', '3'] },
+      },
+    },
+    PreguntaEntrada: {
+      type: 'object',
+      required: ['enunciado', 'opciones', 'indiceCorrecto'],
+      additionalProperties: false,
+      properties: {
+        enunciado: { type: 'string', minLength: 1, maxLength: 500, example: '¿Cuánto es 1 + 1?' },
+        opciones: {
+          type: 'array',
+          minItems: 2,
+          maxItems: MAXIMO_OPCIONES,
+          items: { type: 'string', minLength: 1, maxLength: 200 },
+          example: ['1', '2', '3'],
+        },
+        indiceCorrecto: {
+          type: 'integer',
+          minimum: 0,
+          description: 'Posición (desde 0) de la opción correcta; tiene que existir en `opciones`',
+          example: 1,
+        },
+      },
+    },
     LeccionContenidoEntrada: {
       type: 'object',
       required: ['tipo', 'titulo', 'contenido'],
@@ -347,9 +393,14 @@ export const componentes = {
       'El curso tiene estudiantes inscritos: sus lecciones no se reordenan',
     ),
     PreguntaNoEncontrada: error('NO_ENCONTRADO', 'Pregunta no encontrada'),
+    PreguntaNoCreable: variosEjemplos('La lección no es un cuestionario, o ya fue rendido', [
+      errorLeccionNoEsCuestionario,
+      errorPreguntasRendidas,
+    ]),
+    PreguntaNoEditable: ejemplo(errorPreguntasRendidas, 'El cuestionario ya fue rendido'),
     PreguntaNoBorrable: variosEjemplos(
       'El cuestionario ya fue rendido, o es la última pregunta de un curso publicado o archivado',
-      [errorCuestionarioRendido, () => errorCuestionarioSinPreguntas('Repaso final')],
+      [errorPreguntasRendidas, () => errorCuestionarioSinPreguntas('Repaso final')],
     ),
     LeccionNoBorrable: variosEjemplos(
       'El curso tiene inscritos, o es la única lección de un curso publicado o archivado',

@@ -23,6 +23,20 @@ const errores = {
 const deLeccion = { ...errores, 404: respuesta('LeccionNoEncontrada') };
 
 export const paths = {
+  '/instructor/lecciones/{id}': {
+    get: {
+      tags: ['Lecciones del instructor'],
+      summary: 'Lee una lección propia con sus preguntas',
+      description:
+        'Para el editor del dueño. `preguntas` trae `id`, `enunciado` y `opciones`; nunca la respuesta correcta. Una lección de contenido devuelve `preguntas: []`.',
+      security: seguridad,
+      parameters: [parametroId('Id de la lección')],
+      responses: {
+        200: { description: 'Lección con sus preguntas', ...json(ref('LeccionInstructorDetalle')) },
+        ...deLeccion,
+      },
+    },
+  },
   '/cursos/{id}/lecciones': {
     post: {
       tags: ['Lecciones del instructor'],

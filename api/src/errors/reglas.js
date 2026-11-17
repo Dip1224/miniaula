@@ -31,6 +31,10 @@ export function errorCuestionarioRendido(restriccion = 'no se puede cambiar su n
   return reglaDeNegocio('CURSO_CON_AVANCE', `Este cuestionario ya fue rendido: ${restriccion}`);
 }
 
+export function errorLeccionNoEsCuestionario() {
+  return reglaDeNegocio('LECCION_NO_ES_CUESTIONARIO', 'Solo un cuestionario tiene preguntas');
+}
+
 export function errorTipoNoEditable() {
   return reglaDeNegocio('TIPO_NO_EDITABLE', 'El tipo de una lección no se puede cambiar');
 }
