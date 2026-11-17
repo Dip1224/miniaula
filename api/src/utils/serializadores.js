@@ -44,6 +44,11 @@ export function serializarCursoCatalogo(curso) {
   };
 }
 
+export function serializarInscripcion(inscripcion) {
+  const { id, cursoId, fechaInscripcion, completado } = plano(inscripcion);
+  return { id, cursoId, fechaInscripcion: aIso(fechaInscripcion), completado };
+}
+
 export function serializarLeccionTemario(leccion) {
   const { id, titulo, tipo, orden } = plano(leccion);
   return { id, titulo, tipo, orden };

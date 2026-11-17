@@ -1,7 +1,8 @@
-import { MENSAJE_LECCION_NO_ENCONTRADA } from '../errors/recursos.js';
+import { errorInscripcionDuplicada, MENSAJE_LECCION_NO_ENCONTRADA } from '../errors/recursos.js';
 import {
   errorCuestionarioRendido,
   errorCursoConAvance,
+  errorCursoArchivado,
   errorCursoConInscritos,
   errorCursoSinLecciones,
   errorCuestionarioSinPreguntas,
@@ -211,6 +212,16 @@ export const componentes = {
         lecciones: { type: 'array', items: { $ref: '#/components/schemas/LeccionTemario' } },
       },
     },
+    Inscripcion: {
+      type: 'object',
+      required: ['id', 'cursoId', 'fechaInscripcion', 'completado'],
+      properties: {
+        id: { type: 'integer', example: 1 },
+        cursoId: { type: 'integer', example: 1 },
+        fechaInscripcion: { type: 'string', format: 'date-time' },
+        completado: { type: 'boolean', example: false },
+      },
+    },
     LeccionTemario: {
       type: 'object',
       required: ['id', 'titulo', 'tipo', 'orden'],
@@ -415,6 +426,14 @@ export const componentes = {
     CursoConInscritos: ejemplo(
       errorCursoConInscritos,
       'El curso tiene estudiantes inscritos: se puede archivar, no borrar',
+    ),
+    InscripcionDuplicada: ejemplo(
+      errorInscripcionDuplicada,
+      'El estudiante ya está inscrito en el curso',
+    ),
+    CursoArchivado: ejemplo(
+      errorCursoArchivado,
+      'El curso está archivado: no admite inscripciones nuevas',
     ),
     LeccionNoEncontrada: error('NO_ENCONTRADO', MENSAJE_LECCION_NO_ENCONTRADA),
     LimiteDeLecciones: ejemplo(errorLimiteDeLecciones, 'El curso ya tiene 100 lecciones'),

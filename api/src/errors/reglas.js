@@ -13,6 +13,13 @@ export function errorCuestionarioSinPreguntas(titulo) {
   return reglaDeNegocio('CUESTIONARIO_SIN_PREGUNTAS', `La lección «${titulo}» no tiene preguntas`);
 }
 
+export function errorCursoArchivado() {
+  return reglaDeNegocio(
+    'CURSO_ARCHIVADO',
+    'El curso está archivado y no admite inscripciones nuevas',
+  );
+}
+
 export function errorCursoConInscritos() {
   return reglaDeNegocio(
     'CURSO_CON_INSCRITOS',
