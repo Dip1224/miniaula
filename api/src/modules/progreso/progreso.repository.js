@@ -13,7 +13,9 @@ export function crearRepositorioProgreso({ Inscripcion, Leccion, Progreso }) {
     buscarInscripcion: (estudianteId, cursoId, transaction) =>
       Inscripcion.findOne({ where: { estudianteId, cursoId }, transaction }),
 
-    async leccionesDeCursos(cursoIds) {
+    enTransaccion: (trabajo) => Progreso.sequelize.transaction(trabajo),
+
+    async leccionesDeCursos(cursoIds, transaction) {
       const filas = await Leccion.findAll({
         where: { cursoId: { [Op.in]: cursoIds } },
         attributes: ['id', 'orden', 'titulo', 'tipo', 'cursoId'],
@@ -22,6 +24,7 @@ export function crearRepositorioProgreso({ Inscripcion, Leccion, Progreso }) {
           ['orden', 'ASC'],
         ],
         raw: true,
+        transaction,
       });
       const grupos = agruparPor(cursoIds, filas, 'cursoId');
       for (const [cursoId, lecciones] of grupos) {
@@ -33,12 +36,13 @@ export function crearRepositorioProgreso({ Inscripcion, Leccion, Progreso }) {
       return grupos;
     },
 
-    async progresosDeInscripciones(inscripcionIds) {
+    async progresosDeInscripciones(inscripcionIds, transaction) {
       const filas = await Progreso.findAll({
         where: { inscripcionId: { [Op.in]: inscripcionIds } },
         attributes: ['inscripcionId', 'leccionId', 'completada', 'intentos', 'mejorNota'],
         order: [['leccionId', 'ASC']],
         raw: true,
+        transaction,
       });
       const grupos = agruparPor(inscripcionIds, filas, 'inscripcionId');
       for (const [inscripcionId, progresos] of grupos) {
@@ -54,5 +58,19 @@ export function crearRepositorioProgreso({ Inscripcion, Leccion, Progreso }) {
       }
       return grupos;
     },
+
+    // Con el curso bloqueado: nadie más escribe el progreso de esta inscripción a la vez.
+    async marcarCompletada(inscripcionId, leccionId, transaction) {
+      const [filas] = await Progreso.update(
+        { completada: true },
+        { where: { inscripcionId, leccionId }, transaction },
+      );
+      if (filas === 0) {
+        await Progreso.create({ inscripcionId, leccionId, completada: true }, { transaction });
+      }
+    },
+
+    marcarInscripcionCompletada: (inscripcionId, completado, transaction) =>
+      Inscripcion.update({ completado }, { where: { id: inscripcionId }, transaction }),
   };
 }

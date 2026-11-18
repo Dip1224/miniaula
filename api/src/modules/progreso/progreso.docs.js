@@ -52,4 +52,26 @@ export const paths = {
       },
     },
   },
+  '/lecciones/{id}/completar': {
+    post: {
+      tags: ['Aprendizaje'],
+      summary: 'Marca como completada una lección de contenido',
+      description:
+        'Solo estudiantes inscritos, sobre una lección disponible (si no, 403 `LECCION_BLOQUEADA`). Un cuestionario no se completa acá: se completa aprobándolo (422 `LECCION_NO_ES_CONTENIDO`). El body va vacío o `{}`; cualquier campo responde 400 "Campo no permitido". Es idempotente: repetirlo responde lo mismo y no cambia nada. Si con esta lección quedan todas completadas, `cursoCompletado` es `true`.',
+      security: seguridad,
+      parameters: [parametroId('Id de la lección')],
+      requestBody: {
+        required: false,
+        ...json({ type: 'object', additionalProperties: false, example: {} }),
+      },
+      responses: {
+        200: { description: 'Lección completada', ...json(ref('LeccionCompletada')) },
+        400: respuesta('Validacion'),
+        401: respuesta('NoAutenticado'),
+        403: respuesta('LeccionNoAccesible'),
+        404: respuesta('LeccionNoEncontrada'),
+        422: respuesta('LeccionNoEsContenido'),
+      },
+    },
+  },
 };

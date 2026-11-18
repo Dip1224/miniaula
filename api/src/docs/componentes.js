@@ -8,6 +8,7 @@ import {
   errorCursoConInscritos,
   errorCursoSinLecciones,
   errorCuestionarioSinPreguntas,
+  errorLeccionNoEsContenido,
   errorLeccionNoEsCuestionario,
   errorLimiteDeLecciones,
   errorTipoNoEditable,
@@ -486,6 +487,16 @@ export const componentes = {
         aprobado: { type: 'boolean', description: '`mejorNota` ≥ `notaMinima`', example: false },
       },
     },
+    LeccionCompletada: {
+      type: 'object',
+      required: ['leccionId', 'completada', 'porcentaje', 'cursoCompletado'],
+      properties: {
+        leccionId: { type: 'integer', example: 1 },
+        completada: { type: 'boolean', const: true },
+        porcentaje: { type: 'integer', minimum: 0, maximum: 100, example: 40 },
+        cursoCompletado: { type: 'boolean', example: false },
+      },
+    },
     ProgresoCurso: {
       type: 'object',
       required: ['cursoId', 'titulo', 'estado', 'porcentaje', 'completado', 'lecciones'],
@@ -604,6 +615,10 @@ export const componentes = {
     LeccionNoAccesible: variosEjemplos(
       'No es estudiante, no está inscrito en el curso, o la lección anterior no está completada',
       [errorSinPermiso, errorNoInscrito, () => errorLeccionBloqueada('Qué es Node')],
+    ),
+    LeccionNoEsContenido: ejemplo(
+      errorLeccionNoEsContenido,
+      'La lección es un cuestionario: se completa aprobándolo',
     ),
     CursoNoAccesible: variosEjemplos('No es estudiante, o no está inscrito en el curso', [
       errorSinPermiso,
