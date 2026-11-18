@@ -4,7 +4,12 @@ import { createRoot } from 'react-dom/client';
 import { RouterProvider, createMemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { esperar, pulsar } from '../pruebas/dom.js';
-import { completarLeccion, obtenerLeccion, obtenerProgreso } from '../services/aprendizaje.js';
+import {
+  completarLeccion,
+  obtenerLeccion,
+  obtenerProgreso,
+  rendirCuestionario,
+} from '../services/aprendizaje.js';
 import VistaLeccion from './VistaLeccion.jsx';
 
 vi.mock('../services/aprendizaje.js', () => ({
@@ -321,6 +326,119 @@ describe('Vista de lección', () => {
       const datos = datosDe(leccion().querySelector('dl'));
       expect(datos['Mejor nota']).toBe('85');
       expect(datos.Estado).toBe('Aprobado');
+    });
+  });
+
+  describe('rendir el cuestionario', () => {
+    const resultadoAprobado = {
+      nota: 100,
+      aprobadoEnEsteIntento: true,
+      aprobado: true,
+      notaMinima: 70,
+      intento: 2,
+      intentosRestantes: 1,
+      mejorNota: 100,
+      cursoCompletado: false,
+    };
+    const conCierre = (estados) => {
+      const progreso = progresoDePrueba(estados.slice(0, 3));
+      progreso.lecciones.push({
+        id: 34,
+        titulo: 'Cierre',
+        tipo: 'contenido',
+        orden: 4,
+        estado: estados[3],
+        intentos: null,
+        mejorNota: null,
+      });
+      return progreso;
+    };
+    const opcion = (texto) =>
+      [...leccion().querySelectorAll('label')]
+        .find((l) => l.textContent === texto)
+        .querySelector('input');
+
+    beforeEach(() => {
+      obtenerLeccion
+        .mockResolvedValueOnce(cuestionarioDePrueba())
+        .mockResolvedValue(
+          cuestionarioDePrueba({
+            intentos: 2,
+            intentosRestantes: 1,
+            mejorNota: 100,
+            aprobado: true,
+          }),
+        );
+      obtenerProgreso
+        .mockResolvedValueOnce(conCierre(['completada', 'completada', 'disponible', 'bloqueada']))
+        .mockResolvedValue(conCierre(['completada', 'completada', 'completada', 'disponible']));
+    });
+
+    it('muestra las preguntas sin "Marcar como completada"', async () => {
+      await montar('/cursos/7/lecciones/33');
+
+      expect(leccion().querySelector('fieldset legend').textContent).toContain('¿Qué es JSX?');
+      expect(boton('Enviar respuestas')).toBeDefined();
+      expect(boton('Marcar como completada')).toBeUndefined();
+    });
+
+    it('envía las respuestas de esta lección, muestra el resultado y lo mantiene al recargar', async () => {
+      rendirCuestionario.mockResolvedValue(resultadoAprobado);
+      await montar('/cursos/7/lecciones/33');
+
+      await pulsar(opcion('Una sintaxis'));
+      await pulsar(boton('Enviar respuestas'));
+      await esperar();
+
+      expect(rendirCuestionario).toHaveBeenCalledTimes(1);
+      expect(rendirCuestionario).toHaveBeenCalledWith(33, [{ preguntaId: 4, indice: 0 }]);
+      expect(obtenerLeccion).toHaveBeenCalledTimes(2);
+      expect(obtenerProgreso).toHaveBeenCalledTimes(2);
+      expect(leccion().querySelector('[role="status"]').textContent).toContain(
+        '¡Aprobaste el cuestionario! Sacaste 100.',
+      );
+      expect(datosDe(leccion().querySelector('dl')).Estado).toBe('Aprobado');
+    });
+
+    it('al aprobar, el temario se actualiza y ofrece la siguiente lección', async () => {
+      rendirCuestionario.mockResolvedValue(resultadoAprobado);
+      await montar('/cursos/7/lecciones/33');
+      expect(siguiente()).toBeUndefined();
+
+      await pulsar(opcion('Una sintaxis'));
+      await pulsar(boton('Enviar respuestas'));
+      await esperar();
+
+      expect(siguiente().getAttribute('href')).toBe('/cursos/7/lecciones/34');
+      expect(itemsTemario()[3].querySelector('a')).not.toBeNull();
+    });
+
+    it('reprobado no ofrece la siguiente lección', async () => {
+      obtenerLeccion.mockReset();
+      obtenerLeccion
+        .mockResolvedValueOnce(cuestionarioDePrueba())
+        .mockResolvedValue(
+          cuestionarioDePrueba({ intentos: 2, intentosRestantes: 1, mejorNota: 0 }),
+        );
+      obtenerProgreso.mockReset();
+      obtenerProgreso.mockResolvedValue(
+        conCierre(['completada', 'completada', 'disponible', 'bloqueada']),
+      );
+      rendirCuestionario.mockResolvedValue({
+        ...resultadoAprobado,
+        nota: 0,
+        aprobadoEnEsteIntento: false,
+        aprobado: false,
+        mejorNota: 0,
+      });
+      await montar('/cursos/7/lecciones/33');
+
+      await pulsar(opcion('Un servidor'));
+      await pulsar(boton('Enviar respuestas'));
+      await esperar();
+
+      expect(leccion().querySelector('[role="status"]').textContent).toContain('No aprobaste');
+      expect(siguiente()).toBeUndefined();
     });
   });
 
