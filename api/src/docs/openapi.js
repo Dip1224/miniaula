@@ -3,6 +3,7 @@ import { paths as pathsCatalogo } from '../modules/catalogo/catalogo.docs.js';
 import { paths as pathsCursos } from '../modules/cursos/cursos.docs.js';
 import { paths as pathsInscripciones } from '../modules/inscripciones/inscripciones.docs.js';
 import { paths as pathsLecciones } from '../modules/lecciones/lecciones.docs.js';
+import { paths as pathsPanel } from '../modules/panel/panel.docs.js';
 import { paths as pathsPreguntas } from '../modules/preguntas/preguntas.docs.js';
 import { paths as pathsSalud } from '../modules/salud/salud.docs.js';
 import { paths as pathsUsuarios } from '../modules/usuarios/usuarios.docs.js';
@@ -17,6 +18,7 @@ const PATHS_POR_MODULO = [
   pathsLecciones,
   pathsInscripciones,
   pathsPreguntas,
+  pathsPanel,
 ];
 
 function unirPaths(modulos) {
