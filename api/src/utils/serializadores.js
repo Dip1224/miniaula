@@ -20,6 +20,11 @@ function entero(valor, campo) {
   return numero;
 }
 
+// Para los promedios: null es una respuesta válida ("nadie rindió"), pero un campo ausente es un error de cálculo.
+function enteroONulo(valor, campo) {
+  return valor === null ? null : entero(valor, campo);
+}
+
 function booleano(valor, campo) {
   if (typeof valor !== 'boolean') {
     throw new Error(`${campo} tiene que llegar calculado como booleano; llegó ${valor}`);
@@ -142,6 +147,35 @@ export function serializarProgresoCurso(curso, { porcentaje, completado, leccion
       intentos: leccion.intentos,
       mejorNota: leccion.mejorNota,
     })),
+  };
+}
+
+function serializarLeccionResumen({ id, titulo, orden, estudiantes }) {
+  return { id, titulo, orden, estudiantes: entero(estudiantes, 'estudiantes') };
+}
+
+export function serializarResumenPanel(resumen) {
+  const { cursoId, leccionDondeSeDetienen, cuestionarios, lecciones } = resumen;
+  if (leccionDondeSeDetienen === undefined) {
+    throw new Error('leccionDondeSeDetienen tiene que llegar calculada (objeto o null)');
+  }
+  return {
+    cursoId,
+    inscritos: entero(resumen.inscritos, 'inscritos'),
+    completados: entero(resumen.completados, 'completados'),
+    progresoPromedio: enteroONulo(resumen.progresoPromedio, 'progresoPromedio'),
+    notaPromedio: enteroONulo(resumen.notaPromedio, 'notaPromedio'),
+    sinEmpezar: entero(resumen.sinEmpezar, 'sinEmpezar'),
+    leccionDondeSeDetienen:
+      leccionDondeSeDetienen && serializarLeccionResumen(leccionDondeSeDetienen),
+    cuestionarios: cuestionarios.map(({ id, titulo, rendidos, aprobados, notaPromedio }) => ({
+      id,
+      titulo,
+      rendidos: entero(rendidos, 'rendidos'),
+      aprobados: entero(aprobados, 'aprobados'),
+      notaPromedio: enteroONulo(notaPromedio, 'notaPromedio'),
+    })),
+    lecciones: lecciones.map(serializarLeccionResumen),
   };
 }
 

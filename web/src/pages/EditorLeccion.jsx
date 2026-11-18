@@ -101,14 +101,14 @@ function Campo({ nombre, etiqueta: texto, error, ayuda, children }) {
   );
 }
 
-function Preguntas({ leccion }) {
+function Preguntas({ leccion, cursoId }) {
   return (
     <p className="text-sm text-slate-600">
       {leccion.totalPreguntas === 0
         ? 'Este cuestionario todavía no tiene preguntas. '
         : `Tiene ${cantidad(leccion.totalPreguntas, 'pregunta', 'preguntas')}. `}
       <Link
-        to={`/instructor/lecciones/${leccion.id}/preguntas`}
+        to={`/instructor/cursos/${cursoId}/lecciones/${leccion.id}/preguntas`}
         className="inline-flex min-h-11 items-center font-medium text-slate-900 underline focus-visible:outline-2 focus-visible:outline-slate-900"
       >
         {leccion.totalPreguntas === 0 ? 'Cargar preguntas' : 'Editar preguntas'}
@@ -306,7 +306,7 @@ function EditarLeccion({ cursoId, id }) {
               Curso: <span className="font-medium text-slate-800">{datos.titulo}</span> · lección{' '}
               {leccion.orden}
             </p>
-            {leccion.tipo === 'cuestionario' && <Preguntas leccion={leccion} />}
+            {leccion.tipo === 'cuestionario' && <Preguntas leccion={leccion} cursoId={cursoId} />}
             <FormularioLeccion leccion={leccion} textoEnviar="Guardar lección" alEnviar={guardar} />
           </>
         )}

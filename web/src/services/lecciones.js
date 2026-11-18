@@ -8,6 +8,12 @@ function rutaLeccion(id) {
   return `/lecciones/${encodeURIComponent(id)}`;
 }
 
+// Lectura del dueño: la lección con sus preguntas (sin la respuesta correcta).
+export async function obtenerMiLeccion(id) {
+  const respuesta = await api.get(`/instructor${rutaLeccion(id)}`);
+  return respuesta.data;
+}
+
 export async function crearLeccion(cursoId, datos) {
   const respuesta = await api.post(`${rutaCurso(cursoId)}/lecciones`, datos);
   return respuesta.data;
