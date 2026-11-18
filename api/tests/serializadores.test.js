@@ -5,6 +5,7 @@ import {
   serializarCursoCatalogo,
   serializarCursoDetalle,
   serializarCursoInstructor,
+  serializarInscripcionDelEstudiante,
   serializarLeccion,
   serializarLeccionInstructor,
   serializarUsuario,
@@ -285,5 +286,62 @@ describe('serializadores del catálogo', () => {
     expect(detalle.lecciones).toEqual([{ id: 1, titulo: 'Intro', tipo: 'contenido', orden: 1 }]);
     expect(Object.keys(detalle)).not.toContain('instructorId');
     expect(Object.keys(detalle)).not.toContain('totalInscritos');
+  });
+});
+
+describe('serializarInscripcionDelEstudiante', () => {
+  const inscripcion = {
+    id: 3,
+    estudianteId: 8,
+    cursoId: 4,
+    fechaInscripcion: new Date('2026-11-12T10:00:00.000Z'),
+    completado: false,
+    curso: {
+      id: 4,
+      titulo: 'Node',
+      descripcion: 'Un curso corto',
+      categoria: 'programacion',
+      nivel: 'basico',
+      estado: 'archivado',
+      instructorId: 9,
+      creadoEn: new Date('2026-11-10T14:00:00.000Z'),
+    },
+  };
+  const avance = { totalLecciones: 3, porcentaje: 67, completado: false };
+
+  it('deja solo la lista explícita, sin ids de usuarios ni descripción', () => {
+    expect(serializarInscripcionDelEstudiante(inscripcion, avance)).toEqual({
+      id: 3,
+      fechaInscripcion: '2026-11-12T10:00:00.000Z',
+      completado: false,
+      porcentaje: 67,
+      curso: {
+        id: 4,
+        titulo: 'Node',
+        categoria: 'programacion',
+        nivel: 'basico',
+        estado: 'archivado',
+        totalLecciones: 3,
+      },
+    });
+  });
+
+  it.each([
+    ['totalLecciones', undefined],
+    ['totalLecciones', null],
+    ['porcentaje', undefined],
+    ['porcentaje', 33.3],
+    ['completado', undefined],
+    ['completado', 'false'],
+  ])('lanza error si %s llega como %j', (campo, valor) => {
+    expect(() =>
+      serializarInscripcionDelEstudiante(inscripcion, { ...avance, [campo]: valor }),
+    ).toThrow(new RegExp(campo));
+  });
+
+  it('lanza error si el porcentaje pasa de 100', () => {
+    expect(() =>
+      serializarInscripcionDelEstudiante(inscripcion, { ...avance, porcentaje: 101 }),
+    ).toThrow(/porcentaje/);
   });
 });

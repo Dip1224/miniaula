@@ -1,4 +1,4 @@
-export function crearRepositorioInscripciones({ Inscripcion }) {
+export function crearRepositorioInscripciones({ Inscripcion, Curso }) {
   return {
     enTransaccion: (trabajo) => Inscripcion.sequelize.transaction(trabajo),
 
@@ -11,5 +11,29 @@ export function crearRepositorioInscripciones({ Inscripcion }) {
 
     crear: (estudianteId, cursoId, transaction) =>
       Inscripcion.create({ estudianteId, cursoId }, { transaction }),
+
+    listarDelEstudiante: (estudianteId, { offset, limit }) => {
+      const where = { estudianteId };
+      return Promise.all([
+        Inscripcion.findAll({
+          where,
+          attributes: ['id', 'cursoId', 'fechaInscripcion'],
+          include: [
+            {
+              model: Curso,
+              as: 'curso',
+              attributes: ['id', 'titulo', 'categoria', 'nivel', 'estado'],
+            },
+          ],
+          order: [
+            ['fechaInscripcion', 'DESC'],
+            ['id', 'DESC'],
+          ],
+          offset,
+          limit,
+        }),
+        Inscripcion.count({ where }),
+      ]);
+    },
   };
 }
