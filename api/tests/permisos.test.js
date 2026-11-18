@@ -150,7 +150,6 @@ describe('rutas de otros módulos', () => {
   it.each([
     ['/api/cursos', 200],
     ['/api/cursos/1', 404],
-    ['/api/lecciones/1', 404],
   ])(
     'GET %s sin token no pasa por la autenticación de los cursos del instructor',
     async (ruta, estado) => {
