@@ -8,7 +8,7 @@ function agruparPor(ids, filas, clave) {
   return grupos;
 }
 
-export function crearRepositorioProgreso({ Inscripcion, Leccion, Progreso }) {
+export function crearRepositorioProgreso({ Inscripcion, Leccion, Pregunta, Progreso }) {
   return {
     buscarInscripcion: (estudianteId, cursoId, transaction) =>
       Inscripcion.findOne({ where: { estudianteId, cursoId }, transaction }),
@@ -67,6 +67,34 @@ export function crearRepositorioProgreso({ Inscripcion, Leccion, Progreso }) {
       );
       if (filas === 0) {
         await Progreso.create({ inscripcionId, leccionId, completada: true }, { transaction });
+      }
+    },
+
+    buscarLeccion: (id, transaction) => Leccion.findByPk(id, { transaction }),
+
+    // Con la respuesta correcta: solo para calificar, nunca se serializa.
+    preguntasParaCalificar: (leccionId, transaction) =>
+      Pregunta.scope('conRespuesta').findAll({
+        where: { leccionId },
+        attributes: ['id', 'opciones', 'indiceCorrecto'],
+        raw: true,
+        transaction,
+      }),
+
+    // Con el curso bloqueado, como marcarCompletada.
+    async guardarIntento(
+      inscripcionId,
+      leccionId,
+      { intentos, mejorNota, completada },
+      transaction,
+    ) {
+      const datos = { intentos, mejorNota, completada };
+      const [filas] = await Progreso.update(datos, {
+        where: { inscripcionId, leccionId },
+        transaction,
+      });
+      if (filas === 0) {
+        await Progreso.create({ inscripcionId, leccionId, ...datos }, { transaction });
       }
     },
 

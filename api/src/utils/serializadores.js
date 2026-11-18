@@ -130,6 +130,20 @@ export function serializarLeccionEstudiante(leccion, { completada, preguntas, in
   };
 }
 
+// Resultado de un intento: la nota y el estado de los intentos, sin respuestas correctas ni detalle por pregunta.
+export function serializarResultadoIntento(resultado) {
+  return {
+    nota: entero(resultado.nota, 'nota'),
+    aprobadoEnEsteIntento: booleano(resultado.aprobadoEnEsteIntento, 'aprobadoEnEsteIntento'),
+    aprobado: booleano(resultado.aprobado, 'aprobado'),
+    notaMinima: entero(resultado.notaMinima, 'notaMinima'),
+    intento: entero(resultado.intento, 'intento'),
+    intentosRestantes: entero(resultado.intentosRestantes, 'intentosRestantes'),
+    mejorNota: entero(resultado.mejorNota, 'mejorNota'),
+    cursoCompletado: booleano(resultado.cursoCompletado, 'cursoCompletado'),
+  };
+}
+
 export function serializarProgresoCurso(curso, { porcentaje, completado, lecciones }) {
   const { id, titulo, estado } = plano(curso);
   return {
