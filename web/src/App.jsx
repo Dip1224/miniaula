@@ -12,6 +12,7 @@ const Perfil = lazy(() => import('./pages/Perfil.jsx'));
 const Catalogo = lazy(() => import('./pages/Catalogo.jsx'));
 const DetalleCurso = lazy(() => import('./pages/DetalleCurso.jsx'));
 const MisCursos = lazy(() => import('./pages/MisCursos.jsx'));
+const VistaLeccion = lazy(() => import('./pages/VistaLeccion.jsx'));
 const MisCursosInstructor = lazy(() => import('./pages/MisCursosInstructor.jsx'));
 const EditorCurso = lazy(() => import('./pages/EditorCurso.jsx'));
 const EditorLeccion = lazy(() => import('./pages/EditorLeccion.jsx'));
@@ -33,6 +34,7 @@ export function App() {
             </Route>
             <Route element={<RutaProtegida roles={['estudiante']} />}>
               <Route path="mis-cursos" element={<MisCursos />} />
+              <Route path="cursos/:cursoId/lecciones/:id" element={<VistaLeccion />} />
             </Route>
             <Route element={<RutaProtegida roles={['instructor']} />}>
               <Route path="instructor/cursos" element={<MisCursosInstructor />} />

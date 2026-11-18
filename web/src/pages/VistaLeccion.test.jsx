@@ -242,7 +242,7 @@ describe('Vista de lección', () => {
       expect(boton('Marcando…').disabled).toBe(true);
       await pulsar(boton('Marcando…'));
       expect(completarLeccion).toHaveBeenCalledTimes(1);
-      expect(completarLeccion).toHaveBeenCalledWith('32');
+      expect(completarLeccion).toHaveBeenCalledWith(32);
 
       obtenerLeccion.mockResolvedValue(contenidoDePrueba({ completada: true }));
       obtenerProgreso.mockResolvedValue(
