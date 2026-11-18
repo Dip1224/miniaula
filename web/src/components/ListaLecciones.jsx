@@ -9,7 +9,7 @@ const BOTON_NEUTRO = `${BOTON} border-slate-300 bg-white text-slate-800 hover:bg
 const BOTON_PELIGRO = `${BOTON} border-red-300 bg-white text-red-700 hover:bg-red-50 focus-visible:outline-red-700`;
 const ID_MOTIVO = 'motivo-lecciones-bloqueadas';
 
-function Detalle({ leccion }) {
+function Detalle({ leccion, cursoId }) {
   if (leccion.tipo !== 'cuestionario') {
     return (
       <p className="text-sm text-slate-600">
@@ -23,7 +23,7 @@ function Detalle({ leccion }) {
       <p className="text-sm text-slate-600">
         {etiqueta(ETIQUETAS_TIPO_LECCION, leccion.tipo)} · nota mínima {leccion.notaMinima} ·{' '}
         <Link
-          to={`/instructor/lecciones/${leccion.id}/preguntas`}
+          to={`/instructor/cursos/${cursoId}/lecciones/${leccion.id}/preguntas`}
           className="inline-flex min-h-11 items-center underline hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-slate-900"
         >
           {cantidad(leccion.totalPreguntas, 'pregunta', 'preguntas')}
@@ -59,7 +59,7 @@ function FilaLeccion({
         </span>
         <div className="min-w-0 flex-1">
           <h3 className="text-base font-semibold break-words text-slate-900">{leccion.titulo}</h3>
-          <Detalle leccion={leccion} />
+          <Detalle leccion={leccion} cursoId={cursoId} />
         </div>
       </div>
 

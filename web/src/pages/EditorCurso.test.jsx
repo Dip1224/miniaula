@@ -475,7 +475,9 @@ describe('EditorCurso: lecciones', () => {
     await montarConLecciones();
 
     expect(filas()[2].textContent).toContain('Este cuestionario todavía no tiene preguntas');
-    expect(filas()[2].querySelector('a[href="/instructor/lecciones/13/preguntas"]')).not.toBeNull();
+    expect(
+      filas()[2].querySelector('a[href="/instructor/cursos/7/lecciones/13/preguntas"]'),
+    ).not.toBeNull();
     expect(filas()[0].textContent).not.toContain('preguntas');
   });
 

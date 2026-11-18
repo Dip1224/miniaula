@@ -324,7 +324,9 @@ describe('EditorLeccion: editar', () => {
 
     expect(campo('notaMinima').value).toBe('70');
     expect(campo('contenido')).toBeNull();
-    expect(contenedor.querySelector('a[href="/instructor/lecciones/22/preguntas"]')).not.toBeNull();
+    expect(
+      contenedor.querySelector('a[href="/instructor/cursos/7/lecciones/22/preguntas"]'),
+    ).not.toBeNull();
     expect(contenedor.textContent).toContain('4 preguntas');
   });
 
