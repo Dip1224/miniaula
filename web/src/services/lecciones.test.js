@@ -4,6 +4,7 @@ import {
   actualizarLeccion,
   crearLeccion,
   eliminarLeccion,
+  obtenerMiLeccion,
   reordenarLecciones,
 } from './lecciones.js';
 
@@ -18,6 +19,13 @@ beforeEach(() => {
 });
 
 describe('servicio de lecciones', () => {
+  it('obtenerMiLeccion lee la lección propia con sus preguntas', async () => {
+    api.get.mockResolvedValue({ data: { id: 9, ...LECCION, preguntas: [] } });
+
+    await expect(obtenerMiLeccion(9)).resolves.toEqual({ id: 9, ...LECCION, preguntas: [] });
+    expect(api.get).toHaveBeenCalledWith('/instructor/lecciones/9');
+  });
+
   it('crearLeccion manda la lección al curso y devuelve la creada', async () => {
     api.post.mockResolvedValue({ data: { id: 9, ...LECCION } });
 
