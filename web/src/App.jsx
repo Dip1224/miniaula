@@ -6,6 +6,9 @@ import { RutaProtegida } from './routes/RutaProtegida.jsx';
 
 const Inicio = lazy(() => import('./pages/Inicio.jsx'));
 const NoEncontrada = lazy(() => import('./pages/NoEncontrada.jsx'));
+const Login = lazy(() => import('./pages/Login.jsx'));
+const Registro = lazy(() => import('./pages/Registro.jsx'));
+const Perfil = lazy(() => import('./pages/Perfil.jsx'));
 const MisCursosInstructor = lazy(() => import('./pages/MisCursosInstructor.jsx'));
 const EditorCurso = lazy(() => import('./pages/EditorCurso.jsx'));
 const EditorLeccion = lazy(() => import('./pages/EditorLeccion.jsx'));
@@ -17,6 +20,11 @@ export function App() {
         <Routes>
           <Route element={<Layout />}>
             <Route index element={<Inicio />} />
+            <Route path="login" element={<Login />} />
+            <Route path="registro" element={<Registro />} />
+            <Route element={<RutaProtegida />}>
+              <Route path="perfil" element={<Perfil />} />
+            </Route>
             <Route element={<RutaProtegida roles={['instructor']} />}>
               <Route path="instructor/cursos" element={<MisCursosInstructor />} />
               <Route path="instructor/cursos/nuevo" element={<EditorCurso />} />
