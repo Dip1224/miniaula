@@ -169,6 +169,19 @@ describe('MisCursosInstructor', () => {
     expect(items[1].querySelector('a').getAttribute('href')).toBe('/instructor/cursos/8');
   });
 
+  it('cada curso tiene un enlace a su panel', async () => {
+    listarMisCursos.mockResolvedValue(
+      paginaDe([cursoDePrueba(), cursoDePrueba({ id: 8, titulo: 'Figma básico' })]),
+    );
+    await montar();
+
+    const items = [...contenedor.querySelectorAll('li')];
+    const panel = (item) => [...item.querySelectorAll('a')].find((a) => a.textContent === 'Panel');
+    expect(panel(items[0]).getAttribute('href')).toBe('/instructor/cursos/7/panel');
+    expect(panel(items[0]).getAttribute('aria-label')).toBe('Panel de React desde cero');
+    expect(panel(items[1]).getAttribute('href')).toBe('/instructor/cursos/8/panel');
+  });
+
   it('filtrar por estado pide ese estado, vuelve a la página 1 y lo deja en la URL', async () => {
     listarMisCursos.mockResolvedValue(paginaDe([cursoDePrueba()], { page: 2, totalPages: 3 }));
     const router = await montar('/instructor/cursos?page=2');
