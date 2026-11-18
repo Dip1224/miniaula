@@ -232,6 +232,106 @@ export const componentes = {
         orden: { type: 'integer', minimum: 1, example: 1 },
       },
     },
+    ResumenLeccion: {
+      type: 'object',
+      description:
+        'Una lección y cuántos inscritos están detenidos en ella: empezaron, no terminaron y es su primera lección no superada.',
+      required: ['id', 'titulo', 'orden', 'estudiantes'],
+      properties: {
+        id: { type: 'integer', example: 2 },
+        titulo: { type: 'string', example: 'Primer cuestionario' },
+        orden: { type: 'integer', minimum: 1, example: 2 },
+        estudiantes: { type: 'integer', minimum: 0, example: 2 },
+      },
+    },
+    ResumenCuestionario: {
+      type: 'object',
+      required: ['id', 'titulo', 'rendidos', 'aprobados', 'notaPromedio'],
+      properties: {
+        id: { type: 'integer', example: 2 },
+        titulo: { type: 'string', example: 'Primer cuestionario' },
+        rendidos: {
+          type: 'integer',
+          minimum: 0,
+          description: 'Inscritos con al menos un intento',
+          example: 3,
+        },
+        aprobados: {
+          type: 'integer',
+          minimum: 0,
+          description: 'Inscritos que lo aprobaron',
+          example: 2,
+        },
+        notaPromedio: {
+          type: ['integer', 'null'],
+          minimum: 0,
+          maximum: 100,
+          description:
+            'Promedio redondeado de la mejor nota de quienes lo rindieron; null si nadie lo rindió',
+          example: 60,
+        },
+      },
+    },
+    ResumenPanel: {
+      type: 'object',
+      required: [
+        'cursoId',
+        'inscritos',
+        'completados',
+        'progresoPromedio',
+        'notaPromedio',
+        'sinEmpezar',
+        'leccionDondeSeDetienen',
+        'cuestionarios',
+        'lecciones',
+      ],
+      properties: {
+        cursoId: { type: 'integer', example: 1 },
+        inscritos: { type: 'integer', minimum: 0, example: 6 },
+        completados: {
+          type: 'integer',
+          minimum: 0,
+          description: 'Inscritos con todas las lecciones superadas',
+          example: 1,
+        },
+        progresoPromedio: {
+          type: ['integer', 'null'],
+          minimum: 0,
+          maximum: 100,
+          description: 'Promedio redondeado del % de avance de cada inscrito; null sin inscritos',
+          example: 38,
+        },
+        notaPromedio: {
+          type: ['integer', 'null'],
+          minimum: 0,
+          maximum: 100,
+          description:
+            'Promedio redondeado de la mejor nota de cada cuestionario rendido (al menos un intento); null si nadie rindió',
+          example: 68,
+        },
+        sinEmpezar: {
+          type: 'integer',
+          minimum: 0,
+          description: 'Inscritos sin ningún progreso',
+          example: 2,
+        },
+        leccionDondeSeDetienen: {
+          oneOf: [{ $ref: '#/components/schemas/ResumenLeccion' }, { type: 'null' }],
+          description:
+            'La lección de `lecciones` con más estudiantes; en empate, la de menor orden; null si todas tienen 0',
+        },
+        cuestionarios: {
+          type: 'array',
+          description: 'Todos los cuestionarios del curso por orden',
+          items: { $ref: '#/components/schemas/ResumenCuestionario' },
+        },
+        lecciones: {
+          type: 'array',
+          description: 'Todas las lecciones del curso por orden, también las que tienen 0',
+          items: { $ref: '#/components/schemas/ResumenLeccion' },
+        },
+      },
+    },
     CursoInstructor,
     CursoInstructorDetalle: {
       type: 'object',
