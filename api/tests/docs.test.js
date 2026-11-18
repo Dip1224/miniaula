@@ -380,4 +380,43 @@ describe('documentación de la API', () => {
     expect(ejemplos('403')).toEqual(['SIN_PERMISO', 'NO_INSCRITO', 'LECCION_BLOQUEADA']);
     expect(ejemplos('422')).toEqual(['LECCION_NO_ES_CONTENIDO']);
   });
+
+  it('documenta rendir un cuestionario con su entrada, su resultado y sus tres 422', async () => {
+    const { body } = await request(crearAppDePrueba()).get('/api/openapi.json');
+    const operacion = body.paths['/lecciones/{id}/intentos']?.post;
+    const ejemplos = (codigo) => {
+      const nombre = operacion.responses[codigo].$ref.split('/').pop();
+      return Object.keys(body.components.responses[nombre].content['application/json'].examples);
+    };
+    const esquemaDe = (referencia) => body.components.schemas[referencia.$ref.split('/').pop()];
+
+    expect(Object.keys(operacion.responses).sort()).toEqual([
+      '201',
+      '400',
+      '401',
+      '403',
+      '404',
+      '422',
+    ]);
+    expect(ejemplos('403')).toEqual(['SIN_PERMISO', 'NO_INSCRITO', 'LECCION_BLOQUEADA']);
+    expect(ejemplos('422')).toEqual([
+      'LECCION_NO_ES_CUESTIONARIO',
+      'CUESTIONARIO_SIN_PREGUNTAS',
+      'INTENTOS_AGOTADOS',
+    ]);
+    const entrada = esquemaDe(operacion.requestBody.content['application/json'].schema);
+    expect(entrada.required).toEqual(['respuestas']);
+    expect(entrada.properties.respuestas.items.required.sort()).toEqual(['indice', 'preguntaId']);
+    const resultado = esquemaDe(operacion.responses['201'].content['application/json'].schema);
+    expect(resultado.required.sort()).toEqual([
+      'aprobado',
+      'aprobadoEnEsteIntento',
+      'cursoCompletado',
+      'intento',
+      'intentosRestantes',
+      'mejorNota',
+      'nota',
+      'notaMinima',
+    ]);
+  });
 });
