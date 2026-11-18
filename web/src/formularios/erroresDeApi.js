@@ -15,12 +15,24 @@ export function interpretarErrorDeApi(error) {
   return { campos, general: campos.length > 0 ? null : (cuerpo.message ?? MENSAJE_GENERICO) };
 }
 
-// Pone cada error de campo en el formulario (`setError` de React Hook Form) y
-// devuelve el mensaje general que debe mostrarse aparte, o null si no hay.
-export function aplicarErroresDeApi(error, setError) {
+// Pone cada error de campo en el formulario (`setError` de React Hook Form), enfoca el primero
+// y devuelve el mensaje general que debe mostrarse aparte, o null si no hay.
+// `camposPorCodigo` manda a un campo los errores que la API reporta sin detalles
+// (p. ej. `{ EMAIL_DUPLICADO: 'email' }`) en vez de dejarlos como mensaje general.
+export function aplicarErroresDeApi(error, setError, camposPorCodigo = {}) {
   const { campos, general } = interpretarErrorDeApi(error);
-  for (const { campo, mensaje } of campos) {
-    setError(campo, { type: 'servidor', message: mensaje });
+  campos.forEach(({ campo, mensaje }, indice) => {
+    setError(campo, { type: 'servidor', message: mensaje }, { shouldFocus: indice === 0 });
+  });
+
+  const codigo = error?.response?.data?.error?.code;
+  if (general && Object.hasOwn(camposPorCodigo, codigo)) {
+    setError(
+      camposPorCodigo[codigo],
+      { type: 'servidor', message: general },
+      { shouldFocus: true },
+    );
+    return null;
   }
   return general;
 }
