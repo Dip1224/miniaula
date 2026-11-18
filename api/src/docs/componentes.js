@@ -251,6 +251,34 @@ export const componentes = {
         completado: { type: 'boolean', example: false },
       },
     },
+    InscripcionDelEstudiante: {
+      type: 'object',
+      required: ['id', 'fechaInscripcion', 'completado', 'porcentaje', 'curso'],
+      properties: {
+        id: { type: 'integer', example: 12 },
+        fechaInscripcion: { type: 'string', format: 'date-time' },
+        completado: { type: 'boolean', example: false },
+        porcentaje: {
+          type: 'integer',
+          minimum: 0,
+          maximum: 100,
+          example: 40,
+          description: 'Lecciones superadas / total de lecciones del curso',
+        },
+        curso: {
+          type: 'object',
+          required: ['id', 'titulo', 'categoria', 'nivel', 'estado', 'totalLecciones'],
+          properties: {
+            id: camposCurso.id,
+            titulo: camposCurso.titulo,
+            categoria: camposCurso.categoria,
+            nivel: camposCurso.nivel,
+            estado: camposCurso.estado,
+            totalLecciones: camposCurso.totalLecciones,
+          },
+        },
+      },
+    },
     LeccionTemario: {
       type: 'object',
       required: ['id', 'titulo', 'tipo', 'orden'],

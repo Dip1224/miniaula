@@ -68,8 +68,46 @@ describe('aplicarErroresDeApi', () => {
     expect(aplicarErroresDeApi(errorDeValidacion, setError)).toBeNull();
 
     expect(setError).toHaveBeenCalledTimes(2);
-    expect(setError).toHaveBeenCalledWith('email', { type: 'servidor', message: 'Email inválido' });
-    expect(setError).toHaveBeenCalledWith('password', { type: 'servidor', message: 'Muy corta' });
+    expect(setError).toHaveBeenCalledWith(
+      'email',
+      { type: 'servidor', message: 'Email inválido' },
+      { shouldFocus: true },
+    );
+    expect(setError).toHaveBeenCalledWith(
+      'password',
+      { type: 'servidor', message: 'Muy corta' },
+      { shouldFocus: false },
+    );
+  });
+
+  it('manda a su campo el error cuyo código está en camposPorCodigo', () => {
+    const setError = vi.fn();
+    const error = errorDeApi(409, {
+      code: 'EMAIL_DUPLICADO',
+      message: 'Ya existe una cuenta con ese email',
+      details: null,
+    });
+
+    expect(aplicarErroresDeApi(error, setError, { EMAIL_DUPLICADO: 'email' })).toBeNull();
+    expect(setError).toHaveBeenCalledWith(
+      'email',
+      { type: 'servidor', message: 'Ya existe una cuenta con ese email' },
+      { shouldFocus: true },
+    );
+  });
+
+  it('un código que no está en camposPorCodigo sigue como mensaje general', () => {
+    const setError = vi.fn();
+    const error = errorDeApi(429, {
+      code: '__proto__',
+      message: 'Demasiados intentos fallidos; espera unos minutos',
+      details: null,
+    });
+
+    expect(aplicarErroresDeApi(error, setError, { EMAIL_DUPLICADO: 'email' })).toBe(
+      'Demasiados intentos fallidos; espera unos minutos',
+    );
+    expect(setError).not.toHaveBeenCalled();
   });
 
   it('devuelve el mensaje general sin tocar los campos', () => {

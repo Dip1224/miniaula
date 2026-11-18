@@ -3,6 +3,15 @@ import { describe, expect, it } from 'vitest';
 import { crearAppDePrueba } from './app-de-prueba.js';
 
 const PROHIBIDOS = ['passwordHash', 'password_hash', 'indiceCorrecto'];
+const CAMPOS_MIS_INSCRIPCIONES = ['completado', 'curso', 'fechaInscripcion', 'id', 'porcentaje'];
+const CAMPOS_CURSO_MIS_INSCRIPCIONES = [
+  'categoria',
+  'estado',
+  'id',
+  'nivel',
+  'titulo',
+  'totalLecciones',
+];
 
 function respuestasDe(especificacion) {
   const operaciones = Object.values(especificacion.paths).flatMap((ruta) => Object.values(ruta));
@@ -291,6 +300,20 @@ describe('documentación de la API', () => {
       'enunciado',
       'opciones',
     ]);
+  });
+
+  it('documenta mis inscripciones del estudiante con sus códigos', async () => {
+    const { body } = await request(crearAppDePrueba()).get('/api/openapi.json');
+    const operacion = body.paths['/inscripciones/mias']?.get;
+
+    expect(Object.keys(operacion.responses).sort()).toEqual(['200', '400', '401', '403']);
+    expect(operacion.security).toEqual([{ bearerAuth: [] }]);
+    expect(operacion.parameters.map((p) => p.name).sort()).toEqual(['limit', 'page']);
+    const esquema = body.components.schemas.InscripcionDelEstudiante;
+    expect(esquema.required.sort()).toEqual(CAMPOS_MIS_INSCRIPCIONES);
+    expect(esquema.properties.curso.required.sort()).toEqual(CAMPOS_CURSO_MIS_INSCRIPCIONES);
+    expect(esquema.properties.porcentaje).toMatchObject({ minimum: 0, maximum: 100 });
+    expect(JSON.stringify(esquema)).not.toContain('instructorId');
   });
 
   it('documenta la lección y el progreso del estudiante inscrito con sus 403', async () => {

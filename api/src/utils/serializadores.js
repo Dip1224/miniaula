@@ -49,6 +49,33 @@ export function serializarInscripcion(inscripcion) {
   return { id, cursoId, fechaInscripcion: aIso(fechaInscripcion), completado };
 }
 
+function porcentaje(valor) {
+  const numero = entero(valor, 'porcentaje');
+  if (numero > 100) {
+    throw new Error(`porcentaje tiene que estar entre 0 y 100; llegó ${valor}`);
+  }
+  return numero;
+}
+
+export function serializarInscripcionDelEstudiante(inscripcion, avance) {
+  const { id, fechaInscripcion, curso } = plano(inscripcion);
+  const { id: cursoId, titulo, categoria, nivel, estado } = plano(curso);
+  return {
+    id,
+    fechaInscripcion: aIso(fechaInscripcion),
+    completado: booleano(avance.completado, 'completado'),
+    porcentaje: porcentaje(avance.porcentaje),
+    curso: {
+      id: cursoId,
+      titulo,
+      categoria,
+      nivel,
+      estado,
+      totalLecciones: entero(avance.totalLecciones, 'totalLecciones'),
+    },
+  };
+}
+
 export function serializarLeccionTemario(leccion) {
   const { id, titulo, tipo, orden } = plano(leccion);
   return { id, titulo, tipo, orden };
