@@ -25,7 +25,13 @@ export const ETIQUETAS_TIPO_LECCION = Object.freeze({
   cuestionario: 'Cuestionario',
 });
 
+export const ETIQUETAS_ROL = Object.freeze({
+  estudiante: 'Estudiante',
+  instructor: 'Instructor',
+});
+
 export const CATEGORIAS = Object.freeze(Object.keys(ETIQUETAS_CATEGORIA));
+export const ROLES = Object.freeze(Object.keys(ETIQUETAS_ROL));
 export const NIVELES = Object.freeze(Object.keys(ETIQUETAS_NIVEL));
 export const ESTADOS_CURSO = Object.freeze(Object.keys(ETIQUETAS_ESTADO_CURSO));
 export const TIPOS_LECCION = Object.freeze(Object.keys(ETIQUETAS_TIPO_LECCION));
