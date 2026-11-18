@@ -11,6 +11,7 @@ import { crearRutasCatalogo } from './modules/catalogo/catalogo.routes.js';
 import { crearRutasCursos } from './modules/cursos/cursos.routes.js';
 import { crearRutasInscripciones } from './modules/inscripciones/inscripciones.routes.js';
 import { crearRutasLecciones } from './modules/lecciones/lecciones.routes.js';
+import { crearRutasPanel } from './modules/panel/panel.routes.js';
 import { crearRutasPreguntas } from './modules/preguntas/preguntas.routes.js';
 import { crearRutasProgreso } from './modules/progreso/progreso.routes.js';
 import { crearRutasSalud } from './modules/salud/salud.routes.js';
@@ -48,6 +49,7 @@ export function crearApp(config, { modelos } = {}) {
   app.use('/api', crearRutasInscripciones(dependencias));
   app.use('/api', crearRutasPreguntas(dependencias));
   app.use('/api', crearRutasProgreso(dependencias));
+  app.use('/api', crearRutasPanel(dependencias));
 
   app.use(noEncontrado);
   app.use(errores);

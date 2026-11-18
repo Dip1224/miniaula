@@ -92,6 +92,32 @@ describe('documentación de la API', () => {
     expect(body.components.schemas.CursoInstructor.properties).not.toHaveProperty('instructorId');
   });
 
+  it('documenta el resumen del panel con sus códigos, esquema y ejemplo', async () => {
+    const { body } = await request(crearAppDePrueba()).get('/api/openapi.json');
+    const operacion = body.paths['/instructor/cursos/{id}/resumen']?.get;
+
+    expect(operacion).toBeDefined();
+    expect(Object.keys(operacion.responses).sort()).toEqual(['200', '400', '401', '403', '404']);
+    const contenido = operacion.responses['200'].content['application/json'];
+    expect(contenido.schema).toEqual({ $ref: '#/components/schemas/ResumenPanel' });
+    const esquema = body.components.schemas.ResumenPanel;
+    expect(Object.keys(esquema.properties).sort()).toEqual([
+      'completados',
+      'cuestionarios',
+      'cursoId',
+      'inscritos',
+      'leccionDondeSeDetienen',
+      'lecciones',
+      'notaPromedio',
+      'progresoPromedio',
+      'sinEmpezar',
+    ]);
+    expect([...esquema.required].sort()).toEqual(Object.keys(esquema.properties).sort());
+    expect(Object.keys(contenido.example).sort()).toEqual(Object.keys(esquema.properties).sort());
+    expect(body.components.schemas.ResumenCuestionario).toBeDefined();
+    expect(body.components.schemas.ResumenLeccion).toBeDefined();
+  });
+
   it('documenta register y login con sus códigos, incluido el 429', async () => {
     const { body } = await request(crearAppDePrueba()).get('/api/openapi.json');
     const esperados = {

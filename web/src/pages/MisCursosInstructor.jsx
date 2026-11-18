@@ -1,9 +1,12 @@
 import { Link, useSearchParams } from 'react-router';
 import { EstadoRemoto } from '../components/EstadoRemoto.jsx';
+import { BOTON_SECUNDARIO } from '../components/estilos.js';
 import { InsigniaEstado } from '../components/InsigniaEstado.jsx';
+import { Paginacion } from '../components/Paginacion.jsx';
 import { useFetch } from '../hooks/useFetch.js';
 import { listarMisCursos } from '../services/cursosInstructor.js';
 import { cantidad } from '../utils/formato.js';
+import { leerPagina } from '../utils/paginacion.js';
 import {
   ESTADOS_CURSO,
   ETIQUETAS_CATEGORIA,
@@ -19,13 +22,6 @@ const VACIO_POR_ESTADO = {
   publicado: 'No tienes cursos publicados.',
   archivado: 'No tienes cursos archivados.',
 };
-
-const BOTON_SECUNDARIO =
-  'inline-flex min-h-11 items-center justify-center rounded-md border border-slate-300 px-4 text-sm font-medium text-slate-700 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-slate-900 disabled:cursor-not-allowed disabled:opacity-50';
-
-function leerPagina(valor) {
-  return /^[1-9]\d{0,5}$/.test(valor ?? '') ? Number(valor) : 1;
-}
 
 function leerEstado(valor) {
   return ESTADOS_CURSO.includes(valor) ? valor : undefined;
@@ -61,32 +57,6 @@ function TarjetaCurso({ curso }) {
         Editar
       </Link>
     </li>
-  );
-}
-
-function Paginacion({ pagina, totalPaginas, alCambiar }) {
-  return (
-    <nav aria-label="Paginación" className="mt-6 flex items-center justify-between gap-2">
-      <button
-        type="button"
-        className={BOTON_SECUNDARIO}
-        disabled={pagina <= 1}
-        onClick={() => alCambiar(pagina - 1)}
-      >
-        Anterior
-      </button>
-      <p className="text-sm text-slate-600">
-        Página {pagina} de {totalPaginas}
-      </p>
-      <button
-        type="button"
-        className={BOTON_SECUNDARIO}
-        disabled={pagina >= totalPaginas}
-        onClick={() => alCambiar(pagina + 1)}
-      >
-        Siguiente
-      </button>
-    </nav>
   );
 }
 
