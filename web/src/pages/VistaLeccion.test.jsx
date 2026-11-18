@@ -359,16 +359,14 @@ describe('Vista de lección', () => {
         .querySelector('input');
 
     beforeEach(() => {
-      obtenerLeccion
-        .mockResolvedValueOnce(cuestionarioDePrueba())
-        .mockResolvedValue(
-          cuestionarioDePrueba({
-            intentos: 2,
-            intentosRestantes: 1,
-            mejorNota: 100,
-            aprobado: true,
-          }),
-        );
+      obtenerLeccion.mockResolvedValueOnce(cuestionarioDePrueba()).mockResolvedValue(
+        cuestionarioDePrueba({
+          intentos: 2,
+          intentosRestantes: 1,
+          mejorNota: 100,
+          aprobado: true,
+        }),
+      );
       obtenerProgreso
         .mockResolvedValueOnce(conCierre(['completada', 'completada', 'disponible', 'bloqueada']))
         .mockResolvedValue(conCierre(['completada', 'completada', 'completada', 'disponible']));
