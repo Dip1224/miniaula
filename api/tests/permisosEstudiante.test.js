@@ -19,6 +19,12 @@ const DE_CURSO = { recurso: 'curso', noEncontrado: 'Curso no encontrado' };
 const ENDPOINTS = [
   { metodo: 'get', ruta: (id) => `/api/lecciones/${id}`, ...DE_LECCION },
   { metodo: 'get', ruta: (id) => `/api/cursos/${id}/progreso`, ...DE_CURSO },
+  {
+    metodo: 'post',
+    ruta: (id) => `/api/lecciones/${id}/completar`,
+    body: { extra: 1 },
+    ...DE_LECCION,
+  },
 ];
 
 const nombre = ({ metodo, ruta }) => `${metodo.toUpperCase()} ${ruta(':id')}`;
