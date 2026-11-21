@@ -134,6 +134,33 @@ describe('POST /api/lecciones/:id/intentos', () => {
     expect(siguiente.status).toBe(403);
   });
 
+  it('la nota igual a la mínima aprueba: 3 de 5 es 60 con mínima 60 y abre la siguiente', async () => {
+    const { estudiante, cuestionario, preguntas, ultima, inscripcion } = await escenario({
+      correctas: [0, 1, 2, 0, 1],
+    });
+
+    const res = await rendir(cuestionario, estudiante, { respuestas: respuestas(preguntas, 3) });
+
+    expect(res.status).toBe(201);
+    expect(res.body).toEqual({
+      nota: 60,
+      aprobadoEnEsteIntento: true,
+      aprobado: true,
+      notaMinima: 60,
+      intento: 1,
+      intentosRestantes: 2,
+      mejorNota: 60,
+      cursoCompletado: false,
+    });
+    expect(await estadoDe(inscripcion, cuestionario)).toEqual([
+      { completada: true, intentos: 1, mejorNota: 60 },
+    ]);
+    const siguiente = await request(app)
+      .get(`/api/lecciones/${ultima.id}`)
+      .set(cabeceraDe(estudiante, config));
+    expect(siguiente.status).toBe(200);
+  });
+
   it('aprobar con 80 y repetir con 40: sigue aprobado con mejor nota 80', async () => {
     const { estudiante, cuestionario, preguntas, inscripcion } = await escenario({
       correctas: [0, 1, 2, 0, 1],
