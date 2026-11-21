@@ -1,4 +1,4 @@
-import { MAXIMO_LECCIONES_POR_CURSO } from '../utils/catalogos.js';
+import { MAXIMO_INTENTOS, MAXIMO_LECCIONES_POR_CURSO } from '../utils/catalogos.js';
 import { AppError } from './AppError.js';
 
 function reglaDeNegocio(code, message) {
@@ -47,6 +47,13 @@ export function errorLeccionNoEsContenido() {
 
 export function errorLeccionNoEsCuestionario() {
   return reglaDeNegocio('LECCION_NO_ES_CUESTIONARIO', 'Solo un cuestionario tiene preguntas');
+}
+
+export function errorIntentosAgotados() {
+  return reglaDeNegocio(
+    'INTENTOS_AGOTADOS',
+    `Ya usaste los ${MAXIMO_INTENTOS} intentos de este cuestionario`,
+  );
 }
 
 export function errorTipoNoEditable() {

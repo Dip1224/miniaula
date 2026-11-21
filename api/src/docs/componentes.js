@@ -8,6 +8,7 @@ import {
   errorCursoConInscritos,
   errorCursoSinLecciones,
   errorCuestionarioSinPreguntas,
+  errorIntentosAgotados,
   errorLeccionNoEsContenido,
   errorLeccionNoEsCuestionario,
   errorLimiteDeLecciones,
@@ -597,6 +598,60 @@ export const componentes = {
         cursoCompletado: { type: 'boolean', example: false },
       },
     },
+    IntentoEntrada: {
+      type: 'object',
+      required: ['respuestas'],
+      additionalProperties: false,
+      properties: {
+        respuestas: {
+          type: 'array',
+          description: 'Una por cada pregunta de la lección, sin repetir `preguntaId`',
+          items: {
+            type: 'object',
+            required: ['preguntaId', 'indice'],
+            additionalProperties: false,
+            properties: {
+              preguntaId: { type: 'integer', minimum: 1, example: 1 },
+              indice: {
+                type: 'integer',
+                minimum: 0,
+                description: 'Posición (desde 0) de la opción elegida',
+                example: 1,
+              },
+            },
+          },
+        },
+      },
+    },
+    ResultadoIntento: {
+      type: 'object',
+      required: [
+        'nota',
+        'aprobadoEnEsteIntento',
+        'aprobado',
+        'notaMinima',
+        'intento',
+        'intentosRestantes',
+        'mejorNota',
+        'cursoCompletado',
+      ],
+      properties: {
+        nota: { type: 'integer', minimum: 0, maximum: 100, example: 67 },
+        aprobadoEnEsteIntento: { type: 'boolean', description: '`nota` ≥ `notaMinima`' },
+        aprobado: { type: 'boolean', description: '`mejorNota` ≥ `notaMinima`' },
+        notaMinima: { type: 'integer', minimum: 0, maximum: 100, example: 60 },
+        intento: {
+          type: 'integer',
+          minimum: 1,
+          maximum: MAXIMO_INTENTOS,
+          description: 'Número de este intento',
+          example: 1,
+        },
+        intentosRestantes: { type: 'integer', minimum: 0, maximum: MAXIMO_INTENTOS, example: 2 },
+        mejorNota: { type: 'integer', minimum: 0, maximum: 100, example: 67 },
+        cursoCompletado: { type: 'boolean', example: false },
+      },
+    },
     ProgresoCurso: {
       type: 'object',
       required: ['cursoId', 'titulo', 'estado', 'porcentaje', 'completado', 'lecciones'],
@@ -719,6 +774,14 @@ export const componentes = {
     LeccionNoEsContenido: ejemplo(
       errorLeccionNoEsContenido,
       'La lección es un cuestionario: se completa aprobándolo',
+    ),
+    CuestionarioNoRendible: variosEjemplos(
+      'La lección no es un cuestionario, no tiene preguntas o ya no quedan intentos',
+      [
+        errorLeccionNoEsCuestionario,
+        () => errorCuestionarioSinPreguntas('Repaso'),
+        errorIntentosAgotados,
+      ],
     ),
     CursoNoAccesible: variosEjemplos('No es estudiante, o no está inscrito en el curso', [
       errorSinPermiso,

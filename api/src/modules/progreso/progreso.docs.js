@@ -74,4 +74,23 @@ export const paths = {
       },
     },
   },
+  '/lecciones/{id}/intentos': {
+    post: {
+      tags: ['Aprendizaje'],
+      summary: 'Rinde un cuestionario: se califica en el servidor',
+      description:
+        'Solo estudiantes inscritos, sobre un cuestionario disponible (si no, 403 `LECCION_BLOQUEADA`). Se responde cada pregunta de la lección exactamente una vez con el `indice` (desde 0) de la opción elegida; una pregunta de más, de menos o de otra lección responde 400 con `campo: "respuestas"`, y un índice que no es una opción, 400 con `campo: "respuestas.<i>.indice"`. Máximo 3 intentos (el cuarto responde 422 `INTENTOS_AGOTADOS`, aunque las respuestas sean inválidas). La nota es el porcentaje de respuestas correctas, redondeado; `aprobado` mira la mejor nota (`mejorNota ≥ notaMinima`), no solo este intento. Aprobar completa la lección; se puede volver a rendir mientras queden intentos. La respuesta no trae las respuestas correctas. No es idempotente: cada envío es un intento.',
+      security: seguridad,
+      parameters: [parametroId('Id de la lección (cuestionario)')],
+      requestBody: { required: true, ...json(ref('IntentoEntrada')) },
+      responses: {
+        201: { description: 'Intento calificado', ...json(ref('ResultadoIntento')) },
+        400: respuesta('Validacion'),
+        401: respuesta('NoAutenticado'),
+        403: respuesta('LeccionNoAccesible'),
+        404: respuesta('LeccionNoEncontrada'),
+        422: respuesta('CuestionarioNoRendible'),
+      },
+    },
+  },
 };

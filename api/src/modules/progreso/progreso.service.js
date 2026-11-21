@@ -1,10 +1,17 @@
 import { errorLeccionBloqueada, errorNoInscrito } from '../../errors/acceso.js';
 import { errorNoEncontrado, MENSAJE_LECCION_NO_ENCONTRADA } from '../../errors/recursos.js';
-import { errorLeccionNoEsContenido } from '../../errors/reglas.js';
+import {
+  errorCuestionarioSinPreguntas,
+  errorIntentosAgotados,
+  errorLeccionNoEsContenido,
+  errorLeccionNoEsCuestionario,
+} from '../../errors/reglas.js';
 import { estadoDeLecciones, resumenDeIntentos } from '../../utils/acceso.js';
+import { calificar } from '../../utils/calificar.js';
 import {
   serializarLeccionEstudiante,
   serializarProgresoCurso,
+  serializarResultadoIntento,
 } from '../../utils/serializadores.js';
 import { crearRepositorioCursos } from '../cursos/cursos.repository.js';
 import { crearRepositorioPreguntas } from '../preguntas/preguntas.repository.js';
@@ -39,6 +46,40 @@ export function crearServicioProgreso(modelos) {
     if (estado.lecciones[indice].estado === 'bloqueada') {
       throw errorLeccionBloqueada(lecciones.get(estado.lecciones[indice - 1].id).titulo);
     }
+  }
+
+  // Toda escritura del estudiante: bloquea el curso y relee todo después de tomarlo (otra escritura pudo cambiar
+  // lecciones, preguntas o progreso mientras esperaba); la lección tiene que seguir desbloqueada (403).
+  const bajoBloqueo = (leccionCargada, inscripcionCargada, trabajo) =>
+    progreso.enTransaccion(async (transaction) => {
+      const curso = await cursos.bloquearCurso(leccionCargada.cursoId, transaction);
+      if (!curso || curso.estado === 'borrador') {
+        throw errorNoEncontrado(MENSAJE_LECCION_NO_ENCONTRADA);
+      }
+      const inscripcion = await progreso.buscarInscripcion(
+        inscripcionCargada.estudianteId,
+        curso.id,
+        transaction,
+      );
+      if (!inscripcion) {
+        throw errorNoInscrito();
+      }
+      const avance = await avanceDe(curso.id, inscripcion.id, transaction);
+      exigirDesbloqueada(leccionCargada.id, avance);
+      return trabajo({ transaction, inscripcion, avance });
+    });
+
+  // Porcentaje y `inscripciones.completado` con el progreso ya escrito de una lección (misma fórmula que el resto).
+  async function recalcularCurso({ inscripcion, avance, leccionId, completada }, transaction) {
+    const progresos = [
+      ...[...avance.progresos.values()].filter((p) => p.leccionId !== leccionId),
+      { leccionId, completada },
+    ];
+    const estado = estadoDeLecciones([...avance.lecciones.values()], progresos);
+    if (inscripcion.completado !== estado.completado) {
+      await progreso.marcarInscripcionCompletada(inscripcion.id, estado.completado, transaction);
+    }
+    return estado;
   }
 
   return {
@@ -76,50 +117,78 @@ export function crearServicioProgreso(modelos) {
       });
     },
 
-    // Bajo el bloqueo del curso: se relee todo después de tomarlo (otra escritura pudo cambiar lecciones o progreso
-    // mientras esperaba). Orden: bloqueada (403) → tipo (422) → escribir. Idempotente: completada ya, no escribe.
+    // Orden: bloqueada (403) → tipo (422) → escribir. Idempotente: completada ya, no escribe.
     completar: (leccionCargada, inscripcionCargada) =>
-      progreso.enTransaccion(async (transaction) => {
-        const curso = await cursos.bloquearCurso(leccionCargada.cursoId, transaction);
-        if (!curso || curso.estado === 'borrador') {
-          throw errorNoEncontrado(MENSAJE_LECCION_NO_ENCONTRADA);
-        }
-        const inscripcion = await progreso.buscarInscripcion(
-          inscripcionCargada.estudianteId,
-          curso.id,
-          transaction,
-        );
-        if (!inscripcion) {
-          throw errorNoInscrito();
-        }
+      bajoBloqueo(
+        leccionCargada,
+        inscripcionCargada,
+        async ({ transaction, inscripcion, avance }) => {
+          if (avance.lecciones.get(leccionCargada.id).tipo !== 'contenido') {
+            throw errorLeccionNoEsContenido();
+          }
+          if (avance.progresos.get(leccionCargada.id)?.completada !== true) {
+            await progreso.marcarCompletada(inscripcion.id, leccionCargada.id, transaction);
+          }
+          const { porcentaje, completado } = await recalcularCurso(
+            { inscripcion, avance, leccionId: leccionCargada.id, completada: true },
+            transaction,
+          );
+          return {
+            leccionId: leccionCargada.id,
+            completada: true,
+            porcentaje,
+            cursoCompletado: completado,
+          };
+        },
+      ),
 
-        const avance = await avanceDe(curso.id, inscripcion.id, transaction);
-        exigirDesbloqueada(leccionCargada.id, avance);
-        if (avance.lecciones.get(leccionCargada.id).tipo !== 'contenido') {
-          throw errorLeccionNoEsContenido();
-        }
+    // RN-02 y RN-03. Orden: bloqueada (403) → tipo (422) → sin preguntas (422) → intentos agotados (422) → respuestas
+    // contra la base (400) → calificar y escribir. No es idempotente: cada envío es un intento.
+    rendir: (leccionCargada, inscripcionCargada, { respuestas }) =>
+      bajoBloqueo(
+        leccionCargada,
+        inscripcionCargada,
+        async ({ transaction, inscripcion, avance }) => {
+          const leccion = await progreso.buscarLeccion(leccionCargada.id, transaction);
+          if (leccion.tipo !== 'cuestionario') {
+            throw errorLeccionNoEsCuestionario();
+          }
+          const preguntasDeLaLeccion = await progreso.preguntasParaCalificar(
+            leccion.id,
+            transaction,
+          );
+          if (preguntasDeLaLeccion.length === 0) {
+            throw errorCuestionarioSinPreguntas(leccion.titulo);
+          }
+          const propio = avance.progresos.get(leccion.id);
+          if (resumenDeIntentos(propio, leccion.notaMinima).intentosRestantes === 0) {
+            throw errorIntentosAgotados();
+          }
 
-        const propio = avance.progresos.get(leccionCargada.id);
-        if (propio?.completada !== true) {
-          await progreso.marcarCompletada(inscripcion.id, leccionCargada.id, transaction);
-        }
-        const progresos = [
-          ...[...avance.progresos.values()].filter((p) => p.leccionId !== leccionCargada.id),
-          { leccionId: leccionCargada.id, completada: true },
-        ];
-        const { porcentaje, completado } = estadoDeLecciones(
-          [...avance.lecciones.values()],
-          progresos,
-        );
-        if (inscripcion.completado !== completado) {
-          await progreso.marcarInscripcionCompletada(inscripcion.id, completado, transaction);
-        }
-        return {
-          leccionId: leccionCargada.id,
-          completada: true,
-          porcentaje,
-          cursoCompletado: completado,
-        };
-      }),
+          const nota = calificar(preguntasDeLaLeccion, respuestas);
+          const mejorNota = Math.max(nota, propio?.mejorNota ?? 0);
+          const despues = {
+            intentos: (propio?.intentos ?? 0) + 1,
+            mejorNota,
+            completada: mejorNota >= leccion.notaMinima,
+          };
+          await progreso.guardarIntento(inscripcion.id, leccion.id, despues, transaction);
+          const { completado } = await recalcularCurso(
+            { inscripcion, avance, leccionId: leccion.id, completada: despues.completada },
+            transaction,
+          );
+          const resumen = resumenDeIntentos(despues, leccion.notaMinima);
+          return serializarResultadoIntento({
+            nota,
+            aprobadoEnEsteIntento: nota >= leccion.notaMinima,
+            aprobado: resumen.aprobado,
+            notaMinima: leccion.notaMinima,
+            intento: resumen.intentos,
+            intentosRestantes: resumen.intentosRestantes,
+            mejorNota: resumen.mejorNota,
+            cursoCompletado: completado,
+          });
+        },
+      ),
   };
 }

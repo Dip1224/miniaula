@@ -25,6 +25,12 @@ const ENDPOINTS = [
     body: { extra: 1 },
     ...DE_LECCION,
   },
+  {
+    metodo: 'post',
+    ruta: (id) => `/api/lecciones/${id}/intentos`,
+    body: { respuestas: 'todas' },
+    ...DE_LECCION,
+  },
 ];
 
 const nombre = ({ metodo, ruta }) => `${metodo.toUpperCase()} ${ruta(':id')}`;

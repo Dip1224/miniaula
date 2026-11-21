@@ -5,7 +5,7 @@ import { requerirRol } from '../../middlewares/requerirRol.js';
 import { validar } from '../../middlewares/validar.js';
 import { esquemaParamsId } from '../../utils/parametros.js';
 import { crearControladorProgreso } from './progreso.controller.js';
-import { esquemaCompletarEntrada } from './progreso.schemas.js';
+import { esquemaCompletarEntrada, esquemaIntentoEntrada } from './progreso.schemas.js';
 import { crearServicioProgreso } from './progreso.service.js';
 
 export function crearRutasProgreso({ config, modelos }) {
@@ -35,6 +35,14 @@ export function crearRutasProgreso({ config, modelos }) {
     cargarLeccionInscrita({ modelos }),
     validar({ body: esquemaCompletarEntrada }),
     controlador.completar,
+  );
+  rutas.post(
+    '/lecciones/:id/intentos',
+    ...estudiante,
+    idDeLaRuta,
+    cargarLeccionInscrita({ modelos }),
+    validar({ body: esquemaIntentoEntrada }),
+    controlador.rendir,
   );
 
   return rutas;

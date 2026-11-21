@@ -10,24 +10,31 @@ export function crearAyudantesDeBloqueo(modelos) {
     return pid;
   }
 
-  async function esperarBloqueadoPor(pid) {
+  // Cuenta la cola entera detrás de `pid`: con dos peticiones sobre la misma fila, la segunda no espera a `pid` sino a
+  // la primera (que tiene el turno de la fila), así que se sigue la cadena de pg_blocking_pids.
+  async function esperarBloqueadoPor(pid, cuantas = 1) {
     const limite = Date.now() + ESPERA_MAXIMA_MS;
     while (Date.now() < limite) {
       const [[{ esperando }]] = await sequelize.query(
-        'SELECT COUNT(*)::int AS esperando FROM pg_stat_activity WHERE :pid = ANY(pg_blocking_pids(pid))',
+        `WITH RECURSIVE cola AS (
+           SELECT pid FROM pg_stat_activity WHERE :pid = ANY(pg_blocking_pids(pid))
+           UNION
+           SELECT a.pid FROM pg_stat_activity AS a JOIN cola ON cola.pid = ANY(pg_blocking_pids(a.pid))
+         )
+         SELECT COUNT(*)::int AS esperando FROM cola`,
         { replacements: { pid } },
       );
-      if (esperando > 0) {
+      if (esperando >= cuantas) {
         return;
       }
       await new Promise((resolver) => setTimeout(resolver, 20));
     }
     throw new Error(
-      `Ninguna sesión esperó el bloqueo de la sesión ${pid} en ${ESPERA_MAXIMA_MS} ms`,
+      `Menos de ${cuantas} sesiones esperaron el bloqueo de la sesión ${pid} en ${ESPERA_MAXIMA_MS} ms`,
     );
   }
 
-  async function mientrasBloqueaElCurso(curso, cambios, peticion) {
+  async function mientrasBloqueaElCurso(curso, cambios, peticion, { esperando = 1 } = {}) {
     const transaccion = await sequelize.transaction();
     let pendiente;
     try {
@@ -38,7 +45,7 @@ export function crearAyudantesDeBloqueo(modelos) {
       });
       await cambios(transaccion);
       pendiente = peticion().then((r) => r);
-      await esperarBloqueadoPor(pid);
+      await esperarBloqueadoPor(pid, esperando);
       await transaccion.commit();
     } catch (error) {
       if (!transaccion.finished) {
