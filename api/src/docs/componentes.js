@@ -1,3 +1,5 @@
+import { errorLeccionBloqueada, errorNoInscrito } from '../errors/acceso.js';
+import { errorSinPermiso } from '../errors/auth.js';
 import { errorInscripcionDuplicada, MENSAJE_LECCION_NO_ENCONTRADA } from '../errors/recursos.js';
 import {
   errorCuestionarioRendido,
@@ -15,6 +17,7 @@ import {
   CATEGORIAS,
   ESTADOS_CURSO,
   ESTADOS_PEDIBLES_CURSO,
+  MAXIMO_INTENTOS,
   MAXIMO_LECCIONES_POR_CURSO,
   NIVELES,
   TIPOS_LECCION,
@@ -73,6 +76,32 @@ const camposCatalogo = {
   estado: camposCurso.estado,
   creadoEn: camposCurso.creadoEn,
   totalLecciones: camposCurso.totalLecciones,
+};
+
+const camposLeccionEstudiante = {
+  required: ['id', 'cursoId', 'titulo', 'tipo', 'orden'],
+  properties: {
+    id: { type: 'integer', example: 1 },
+    cursoId: camposCurso.id,
+    titulo: { type: 'string', example: 'Qué es Node' },
+    orden: { type: 'integer', minimum: 1, example: 1 },
+  },
+};
+
+const camposIntentos = {
+  intentos: {
+    type: 'integer',
+    minimum: 0,
+    maximum: MAXIMO_INTENTOS,
+    description: 'Intentos usados',
+    example: 0,
+  },
+  mejorNota: {
+    type: ['integer', 'null'],
+    minimum: 0,
+    maximum: 100,
+    description: '`null` sin intentos o en una lección de contenido',
+  },
 };
 
 const CursoInstructor = {
@@ -503,6 +532,91 @@ export const componentes = {
         },
       },
     },
+    LeccionEstudiante: {
+      oneOf: [
+        { $ref: '#/components/schemas/LeccionEstudianteContenido' },
+        { $ref: '#/components/schemas/LeccionEstudianteCuestionario' },
+      ],
+      discriminator: {
+        propertyName: 'tipo',
+        mapping: {
+          contenido: '#/components/schemas/LeccionEstudianteContenido',
+          cuestionario: '#/components/schemas/LeccionEstudianteCuestionario',
+        },
+      },
+    },
+    LeccionEstudianteContenido: {
+      type: 'object',
+      required: [...camposLeccionEstudiante.required, 'contenido', 'videoUrl', 'completada'],
+      properties: {
+        ...camposLeccionEstudiante.properties,
+        tipo: { type: 'string', const: 'contenido' },
+        contenido: { type: 'string', example: 'Node ejecuta JavaScript fuera del navegador' },
+        videoUrl: { type: ['string', 'null'], format: 'uri' },
+        completada: { type: 'boolean', example: false },
+      },
+    },
+    LeccionEstudianteCuestionario: {
+      type: 'object',
+      required: [
+        ...camposLeccionEstudiante.required,
+        'notaMinima',
+        'preguntas',
+        'intentos',
+        'intentosRestantes',
+        'mejorNota',
+        'aprobado',
+      ],
+      properties: {
+        ...camposLeccionEstudiante.properties,
+        tipo: { type: 'string', const: 'cuestionario' },
+        notaMinima: { type: 'integer', minimum: 0, maximum: 100, example: 60 },
+        preguntas: {
+          type: 'array',
+          description: 'Por `id` ascendente; nunca la respuesta correcta',
+          items: { $ref: '#/components/schemas/Pregunta' },
+        },
+        ...camposIntentos,
+        intentosRestantes: {
+          type: 'integer',
+          minimum: 0,
+          maximum: MAXIMO_INTENTOS,
+          example: MAXIMO_INTENTOS,
+        },
+        aprobado: { type: 'boolean', description: '`mejorNota` ≥ `notaMinima`', example: false },
+      },
+    },
+    ProgresoCurso: {
+      type: 'object',
+      required: ['cursoId', 'titulo', 'estado', 'porcentaje', 'completado', 'lecciones'],
+      properties: {
+        cursoId: camposCurso.id,
+        titulo: camposCurso.titulo,
+        estado: camposCurso.estado,
+        porcentaje: { type: 'integer', minimum: 0, maximum: 100, example: 40 },
+        completado: { type: 'boolean', example: false },
+        lecciones: {
+          type: 'array',
+          items: {
+            type: 'object',
+            required: ['id', 'titulo', 'tipo', 'orden', 'estado', 'intentos', 'mejorNota'],
+            properties: {
+              id: { type: 'integer', example: 1 },
+              titulo: { type: 'string', example: 'Qué es Node' },
+              tipo: { type: 'string', enum: [...TIPOS_LECCION] },
+              orden: { type: 'integer', minimum: 1, example: 1 },
+              estado: { type: 'string', enum: ['completada', 'disponible', 'bloqueada'] },
+              intentos: {
+                ...camposIntentos.intentos,
+                type: ['integer', 'null'],
+                description: 'Intentos usados; `null` en una lección de contenido',
+              },
+              mejorNota: camposIntentos.mejorNota,
+            },
+          },
+        },
+      },
+    },
     MetaPaginacion: {
       type: 'object',
       required: ['page', 'limit', 'total', 'totalPages'],
@@ -587,5 +701,13 @@ export const componentes = {
       'El curso tiene inscritos, o es la única lección de un curso publicado o archivado',
       [errorCursoConAvance, errorCursoSinLecciones],
     ),
+    LeccionNoAccesible: variosEjemplos(
+      'No es estudiante, no está inscrito en el curso, o la lección anterior no está completada',
+      [errorSinPermiso, errorNoInscrito, () => errorLeccionBloqueada('Qué es Node')],
+    ),
+    CursoNoAccesible: variosEjemplos('No es estudiante, o no está inscrito en el curso', [
+      errorSinPermiso,
+      errorNoInscrito,
+    ]),
   },
 };

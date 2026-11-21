@@ -5,6 +5,7 @@ import { paths as pathsInscripciones } from '../modules/inscripciones/inscripcio
 import { paths as pathsLecciones } from '../modules/lecciones/lecciones.docs.js';
 import { paths as pathsPanel } from '../modules/panel/panel.docs.js';
 import { paths as pathsPreguntas } from '../modules/preguntas/preguntas.docs.js';
+import { paths as pathsProgreso } from '../modules/progreso/progreso.docs.js';
 import { paths as pathsSalud } from '../modules/salud/salud.docs.js';
 import { paths as pathsUsuarios } from '../modules/usuarios/usuarios.docs.js';
 import { componentes } from './componentes.js';
@@ -18,6 +19,7 @@ const PATHS_POR_MODULO = [
   pathsLecciones,
   pathsInscripciones,
   pathsPreguntas,
+  pathsProgreso,
   pathsPanel,
 ];
 

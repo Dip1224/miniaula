@@ -341,4 +341,22 @@ describe('documentación de la API', () => {
     expect(esquema.properties.porcentaje).toMatchObject({ minimum: 0, maximum: 100 });
     expect(JSON.stringify(esquema)).not.toContain('instructorId');
   });
+
+  it('documenta la lección y el progreso del estudiante inscrito con sus 403', async () => {
+    const { body } = await request(crearAppDePrueba()).get('/api/openapi.json');
+    const codigos = (operacion) => Object.keys(operacion.responses).sort();
+    const ejemplos403 = (operacion) => {
+      const nombre = operacion.responses['403'].$ref.split('/').pop();
+      return Object.keys(body.components.responses[nombre].content['application/json'].examples);
+    };
+
+    const leccion = body.paths['/lecciones/{id}']?.get;
+    const progreso = body.paths['/cursos/{id}/progreso']?.get;
+
+    expect(codigos(leccion)).toEqual(['200', '400', '401', '403', '404']);
+    expect(codigos(progreso)).toEqual(['200', '400', '401', '403', '404']);
+    expect(ejemplos403(leccion)).toEqual(['SIN_PERMISO', 'NO_INSCRITO', 'LECCION_BLOQUEADA']);
+    expect(ejemplos403(progreso)).toEqual(['SIN_PERMISO', 'NO_INSCRITO']);
+    expect(Object.keys(body.paths['/lecciones/{id}']).sort()).toEqual(['delete', 'get', 'put']);
+  });
 });

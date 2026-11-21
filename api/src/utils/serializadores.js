@@ -112,6 +112,44 @@ export function serializarPregunta(pregunta) {
   return { id, enunciado, opciones };
 }
 
+// Lección para el estudiante inscrito: el contenido, o las preguntas sin la respuesta correcta y sus intentos.
+export function serializarLeccionEstudiante(leccion, { completada, preguntas, intentos }) {
+  const { id, cursoId, titulo, tipo, orden, contenido, videoUrl, notaMinima } = plano(leccion);
+  const base = { id, cursoId, titulo, tipo, orden };
+  if (tipo === 'contenido') {
+    return { ...base, contenido, videoUrl, completada: booleano(completada, 'completada') };
+  }
+  return {
+    ...base,
+    notaMinima,
+    preguntas: preguntas.map(serializarPregunta),
+    intentos: entero(intentos.intentos, 'intentos'),
+    intentosRestantes: entero(intentos.intentosRestantes, 'intentosRestantes'),
+    mejorNota: intentos.mejorNota,
+    aprobado: booleano(intentos.aprobado, 'aprobado'),
+  };
+}
+
+export function serializarProgresoCurso(curso, { porcentaje, completado, lecciones }) {
+  const { id, titulo, estado } = plano(curso);
+  return {
+    cursoId: id,
+    titulo,
+    estado,
+    porcentaje: entero(porcentaje, 'porcentaje'),
+    completado: booleano(completado, 'completado'),
+    lecciones: lecciones.map((leccion) => ({
+      id: leccion.id,
+      titulo: leccion.titulo,
+      tipo: leccion.tipo,
+      orden: leccion.orden,
+      estado: leccion.estado,
+      intentos: leccion.intentos,
+      mejorNota: leccion.mejorNota,
+    })),
+  };
+}
+
 function serializarLeccionResumen({ id, titulo, orden, estudiantes }) {
   return { id, titulo, orden, estudiantes: entero(estudiantes, 'estudiantes') };
 }
