@@ -7,5 +7,9 @@ export function crearControladorProgreso(servicio) {
     progresoDelCurso: async (req, res) => {
       res.json(await servicio.progresoDelCurso(req.curso, req.inscripcion));
     },
+
+    completar: async (req, res) => {
+      res.json(await servicio.completar(req.leccion, req.inscripcion));
+    },
   };
 }

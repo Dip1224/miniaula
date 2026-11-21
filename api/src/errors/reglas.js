@@ -38,6 +38,13 @@ export function errorCuestionarioRendido(restriccion = 'no se puede cambiar su n
   return reglaDeNegocio('CURSO_CON_AVANCE', `Este cuestionario ya fue rendido: ${restriccion}`);
 }
 
+export function errorLeccionNoEsContenido() {
+  return reglaDeNegocio(
+    'LECCION_NO_ES_CONTENIDO',
+    'Un cuestionario no se marca como completado: se completa aprobándolo',
+  );
+}
+
 export function errorLeccionNoEsCuestionario() {
   return reglaDeNegocio('LECCION_NO_ES_CUESTIONARIO', 'Solo un cuestionario tiene preguntas');
 }

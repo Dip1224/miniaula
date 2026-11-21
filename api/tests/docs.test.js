@@ -359,4 +359,25 @@ describe('documentación de la API', () => {
     expect(ejemplos403(progreso)).toEqual(['SIN_PERMISO', 'NO_INSCRITO']);
     expect(Object.keys(body.paths['/lecciones/{id}']).sort()).toEqual(['delete', 'get', 'put']);
   });
+
+  it('documenta completar una lección con el 403 de bloqueada y el 422 de tipo', async () => {
+    const { body } = await request(crearAppDePrueba()).get('/api/openapi.json');
+    const operacion = body.paths['/lecciones/{id}/completar']?.post;
+    const ejemplos = (codigo) => {
+      const nombre = operacion.responses[codigo].$ref.split('/').pop();
+      const contenido = body.components.responses[nombre].content['application/json'];
+      return contenido.examples ? Object.keys(contenido.examples) : [contenido.example.error.code];
+    };
+
+    expect(Object.keys(operacion.responses).sort()).toEqual([
+      '200',
+      '400',
+      '401',
+      '403',
+      '404',
+      '422',
+    ]);
+    expect(ejemplos('403')).toEqual(['SIN_PERMISO', 'NO_INSCRITO', 'LECCION_BLOQUEADA']);
+    expect(ejemplos('422')).toEqual(['LECCION_NO_ES_CONTENIDO']);
+  });
 });
