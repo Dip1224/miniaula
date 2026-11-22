@@ -1,11 +1,17 @@
 import { useRef, useState } from 'react';
 import { Link, Navigate, useParams } from 'react-router';
+import { Cuestionario } from '../components/Cuestionario.jsx';
 import { EstadoRemoto } from '../components/EstadoRemoto.jsx';
 import { TemarioProgreso } from '../components/TemarioProgreso.jsx';
 import { interpretarErrorDeApi } from '../formularios/erroresDeApi.js';
 import { BOTON_PRIMARIO, ENLACE } from '../formularios/atributos.js';
 import { useFetch } from '../hooks/useFetch.js';
-import { completarLeccion, obtenerLeccion, obtenerProgreso } from '../services/aprendizaje.js';
+import {
+  completarLeccion,
+  obtenerLeccion,
+  obtenerProgreso,
+  rendirCuestionario,
+} from '../services/aprendizaje.js';
 import { ETIQUETAS_TIPO_LECCION, etiqueta } from '../utils/catalogos.js';
 import { esIdValido } from '../utils/ids.js';
 import NoEncontrada from './NoEncontrada.jsx';
@@ -135,11 +141,25 @@ function CabeceraCuestionario({ leccion }) {
   );
 }
 
-function LeccionCuestionario({ leccion }) {
+// La lección se recarga después de rendir sin desmontar el cuestionario, que conserva el resultado en pantalla.
+function LeccionCuestionario({ leccion, progreso, alRendir }) {
+  const siguiente = leccion.aprobado ? siguienteAbierta(progreso, leccion.orden) : null;
   return (
     <article>
       <CabeceraLeccion leccion={leccion} />
       <CabeceraCuestionario leccion={leccion} />
+      <div className="mt-8">
+        <Cuestionario
+          leccion={leccion}
+          enviar={(respuestas) => rendirCuestionario(leccion.id, respuestas)}
+          alRendir={alRendir}
+        />
+      </div>
+      {siguiente && (
+        <Link to={rutaLeccion(progreso.cursoId, siguiente.id)} className={`mt-6 ${BOTON_PRIMARIO}`}>
+          Siguiente lección: {siguiente.titulo}
+        </Link>
+      )}
     </article>
   );
 }
@@ -194,7 +214,9 @@ function CuerpoLeccion({ leccion, progreso, alCompletar }) {
   // Al recargar se sigue mostrando la lección que ya estaba, sin volver a "Cargando…".
   return (
     <EstadoRemoto cargando={cargando && !datos} error={error} alReintentar={recargar}>
-      {datos?.tipo === 'cuestionario' && <LeccionCuestionario leccion={datos} />}
+      {datos?.tipo === 'cuestionario' && (
+        <LeccionCuestionario leccion={datos} progreso={progreso.datos} alRendir={alCompletar} />
+      )}
       {datos?.tipo === 'contenido' && (
         <LeccionContenido leccion={datos} progreso={progreso.datos} alCompletar={alCompletar} />
       )}
@@ -223,6 +245,7 @@ function Leccion({ cursoId, id }) {
     );
   }
 
+  // Después de completar o de rendir: el temario y la lección cambian.
   function alCompletar() {
     progreso.recargar();
     leccion.recargar();
