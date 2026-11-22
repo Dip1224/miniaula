@@ -14,9 +14,9 @@ let raiz;
 let contenedor;
 let cerrarSesion;
 
-function montar(usuario) {
+function montar(usuario, ruta = '/cursos') {
   const router = createMemoryRouter([{ path: '*', element: <Navbar /> }], {
-    initialEntries: ['/cursos'],
+    initialEntries: [ruta],
   });
   act(() => {
     raiz.render(
@@ -88,6 +88,28 @@ describe('Navbar', () => {
 
     const actual = contenedor.querySelector('nav a[aria-current="page"]');
     expect(actual.textContent).toBe('Catálogo');
+  });
+
+  it('en el detalle de un curso «Catálogo» sigue marcado', () => {
+    montar(usuarioDePrueba({ rol: 'estudiante' }), '/cursos/7');
+
+    expect(contenedor.querySelector('nav a[aria-current="page"]').textContent).toBe('Catálogo');
+  });
+
+  it('dentro de una lección «Catálogo» no queda marcado', () => {
+    montar(usuarioDePrueba({ rol: 'estudiante' }), '/cursos/7/lecciones/31');
+
+    expect(contenedor.querySelector('nav a[aria-current="page"]')).toBeNull();
+    const catalogo = [...contenedor.querySelectorAll('nav a')].find(
+      (a) => a.textContent === 'Catálogo',
+    );
+    expect(catalogo.className).not.toContain('font-semibold');
+  });
+
+  it('fuera de una lección «Mis cursos» sigue marcado', () => {
+    montar(usuarioDePrueba({ rol: 'estudiante' }), '/mis-cursos');
+
+    expect(contenedor.querySelector('nav a[aria-current="page"]').textContent).toBe('Mis cursos');
   });
 
   it('salir cierra la sesión y vuelve a la portada', async () => {

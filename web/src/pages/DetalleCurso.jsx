@@ -43,7 +43,7 @@ function MensajeInscripcion({ mensaje }) {
 }
 
 function BotonInscribirme({ curso, usuario }) {
-  const { inscrito, cargando, error, recargar, marcarInscrito } = useInscripcionEnCurso(
+  const { inscrito, progreso, cargando, error, recargar, marcarInscrito } = useInscripcionEnCurso(
     curso.id,
     usuario,
   );
@@ -78,7 +78,7 @@ function BotonInscribirme({ curso, usuario }) {
     <div className="mt-6">
       <EstadoRemoto cargando={cargando} error={error} alReintentar={recargar}>
         {accion === 'continuar' && (
-          <Link to={rutaDeContinuar(curso)} className={BOTON_PRIMARIO}>
+          <Link to={rutaDeContinuar(curso, progreso)} className={BOTON_PRIMARIO}>
             Continuar
           </Link>
         )}

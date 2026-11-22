@@ -7,12 +7,14 @@ export function accionDelDetalle({ usuario, curso, inscrito }) {
   return usuario ? 'inscribirme' : 'ingresar';
 }
 
-// Adónde lleva «Continuar»: a la primera lección del temario. Cuando exista
-// `GET /cursos/:id/progreso`, tiene que llevar a la lección donde se quedó el estudiante.
-// Si el curso no tiene lecciones, no hay adónde ir y vuelve a «Mis cursos».
-export function rutaDeContinuar(curso) {
+// Adónde lleva «Continuar»: a la primera lección `disponible` del progreso (donde se quedó el
+// estudiante). Sin progreso todavía o sin lección disponible (curso terminado) va a la primera
+// del temario, y si el curso no tiene lecciones vuelve a «Mis cursos».
+export function rutaDeContinuar(curso, progreso) {
   const primera = curso.lecciones[0];
-  return primera ? `/cursos/${curso.id}/lecciones/${primera.id}` : '/mis-cursos';
+  if (!primera) return '/mis-cursos';
+  const disponible = progreso?.lecciones?.find(({ estado }) => estado === 'disponible');
+  return `/cursos/${curso.id}/lecciones/${(disponible ?? primera).id}`;
 }
 
 // «Empezar», «Continuar» o «Repasar» en «Mis cursos», según el avance.

@@ -28,12 +28,36 @@ describe('accionDelDetalle', () => {
 });
 
 describe('rutaDeContinuar', () => {
-  it('lleva a la primera lección del temario', () => {
-    expect(rutaDeContinuar(publicado)).toBe('/cursos/7/lecciones/31');
+  const progreso = (...estados) => ({
+    lecciones: estados.map((estado, i) => ({ id: 31 + i, estado })),
   });
 
-  it('sin lecciones vuelve a Mis cursos', () => {
+  it('sin progreso todavía lleva a la primera lección del temario', () => {
+    expect(rutaDeContinuar(publicado)).toBe('/cursos/7/lecciones/31');
+    expect(rutaDeContinuar(publicado, null)).toBe('/cursos/7/lecciones/31');
+  });
+
+  it('recién inscrito (la primera disponible) lleva a la primera lección', () => {
+    expect(rutaDeContinuar(publicado, progreso('disponible', 'bloqueada'))).toBe(
+      '/cursos/7/lecciones/31',
+    );
+  });
+
+  it('con la primera completada lleva a la lección disponible', () => {
+    expect(rutaDeContinuar(publicado, progreso('completada', 'disponible'))).toBe(
+      '/cursos/7/lecciones/32',
+    );
+  });
+
+  it('con todas completadas (sin disponible) vuelve a la primera lección', () => {
+    expect(rutaDeContinuar(publicado, progreso('completada', 'completada'))).toBe(
+      '/cursos/7/lecciones/31',
+    );
+  });
+
+  it('sin lecciones vuelve a Mis cursos, con o sin progreso', () => {
     expect(rutaDeContinuar({ id: 7, lecciones: [] })).toBe('/mis-cursos');
+    expect(rutaDeContinuar({ id: 7, lecciones: [] }, { lecciones: [] })).toBe('/mis-cursos');
   });
 });
 

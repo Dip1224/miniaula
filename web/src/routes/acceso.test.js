@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { decidirAcceso, destinoTrasSesion, enlacesDeNavbar } from './acceso.js';
+import { decidirAcceso, destinoTrasSesion, enlacesDeNavbar, esRutaDeLeccion } from './acceso.js';
 
 const estudiante = { id: 1, rol: 'estudiante' };
 const instructor = { id: 2, rol: 'instructor' };
@@ -63,5 +63,18 @@ describe('enlacesDeNavbar', () => {
       { to: '/instructor/cursos', texto: 'Mis cursos' },
       { to: '/perfil', texto: 'Perfil' },
     ]);
+  });
+});
+
+describe('esRutaDeLeccion', () => {
+  it.each([
+    ['/cursos/7/lecciones/31', true],
+    ['/cursos/7/lecciones', true],
+    ['/cursos', false],
+    ['/cursos/7', false],
+    ['/mis-cursos', false],
+    ['/instructor/cursos/7/lecciones/31', false],
+  ])('%s → %s', (ruta, esperado) => {
+    expect(esRutaDeLeccion(ruta)).toBe(esperado);
   });
 });

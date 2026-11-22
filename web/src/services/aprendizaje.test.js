@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { api } from './api.js';
 import {
+  buscarProgreso,
   completarLeccion,
   obtenerLeccion,
   obtenerProgreso,
@@ -8,6 +9,10 @@ import {
 } from './aprendizaje.js';
 
 vi.mock('./api.js', () => ({ api: { get: vi.fn(), post: vi.fn() } }));
+
+function falla(status, code) {
+  return { response: { status, data: { error: { code, message: 'x', details: null } } } };
+}
 
 beforeEach(() => {
   vi.resetAllMocks();
@@ -28,6 +33,31 @@ describe('servicio de aprendizaje', () => {
 
     await expect(obtenerProgreso(7)).resolves.toBe(progreso);
     expect(api.get).toHaveBeenCalledWith('/cursos/7/progreso');
+  });
+
+  it('buscarProgreso devuelve el progreso si el estudiante está inscrito', async () => {
+    const progreso = { cursoId: 7, porcentaje: 0, lecciones: [] };
+    api.get.mockResolvedValue({ data: progreso });
+
+    await expect(buscarProgreso(7)).resolves.toBe(progreso);
+  });
+
+  it('buscarProgreso devuelve null con 403 NO_INSCRITO', async () => {
+    api.get.mockRejectedValue(falla(403, 'NO_INSCRITO'));
+
+    await expect(buscarProgreso(7)).resolves.toBeNull();
+  });
+
+  it.each([
+    ['otro 403', falla(403, 'LECCION_BLOQUEADA')],
+    ['401', falla(401, 'NO_AUTENTICADO')],
+    ['404', falla(404, 'NO_ENCONTRADO')],
+    ['500', falla(500, 'ERROR_INTERNO')],
+    ['un fallo sin respuesta', new Error('Network Error')],
+  ])('buscarProgreso propaga %s', async (_caso, error) => {
+    api.get.mockRejectedValue(error);
+
+    await expect(buscarProgreso(7)).rejects.toBe(error);
   });
 
   it('completarLeccion hace POST sin cuerpo y devuelve el resultado', async () => {

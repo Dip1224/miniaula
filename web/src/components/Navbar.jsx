@@ -1,6 +1,6 @@
-import { Link, NavLink, useNavigate } from 'react-router';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router';
 import { useAuth } from '../hooks/useAuth.js';
-import { enlacesDeNavbar } from '../routes/acceso.js';
+import { enlacesDeNavbar, esRutaDeLeccion } from '../routes/acceso.js';
 
 const BASE_ENLACE =
   'inline-flex min-h-11 items-center rounded-md px-2 text-sm whitespace-nowrap focus-visible:outline-2 focus-visible:outline-slate-900 sm:px-3';
@@ -14,6 +14,7 @@ function claseEnlace({ isActive }) {
 export function Navbar() {
   const { usuario, cerrarSesion } = useAuth();
   const navigate = useNavigate();
+  const enLeccion = esRutaDeLeccion(useLocation().pathname);
 
   function salir() {
     cerrarSesion();
@@ -39,7 +40,7 @@ export function Navbar() {
             </span>
           )}
           {enlacesDeNavbar(usuario).map(({ to, texto }) => (
-            <NavLink key={to} to={to} className={claseEnlace}>
+            <NavLink key={to} to={to} end={enLeccion} className={claseEnlace}>
               {texto}
             </NavLink>
           ))}
