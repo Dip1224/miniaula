@@ -49,13 +49,22 @@ function TarjetaCurso({ curso }) {
         {cantidad(curso.totalLecciones, 'lección', 'lecciones')} ·{' '}
         {cantidad(curso.totalInscritos, 'inscrito', 'inscritos')}
       </p>
-      <Link
-        to={`/instructor/cursos/${curso.id}`}
-        aria-label={`Editar ${curso.titulo}`}
-        className={`${BOTON_SECUNDARIO} mt-3`}
-      >
-        Editar
-      </Link>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <Link
+          to={`/instructor/cursos/${curso.id}`}
+          aria-label={`Editar ${curso.titulo}`}
+          className={BOTON_SECUNDARIO}
+        >
+          Editar
+        </Link>
+        <Link
+          to={`/instructor/cursos/${curso.id}/panel`}
+          aria-label={`Panel de ${curso.titulo}`}
+          className={BOTON_SECUNDARIO}
+        >
+          Panel
+        </Link>
+      </div>
     </li>
   );
 }
