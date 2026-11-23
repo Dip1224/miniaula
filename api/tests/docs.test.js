@@ -12,17 +12,6 @@ const PROHIBIDOS = ['passwordHash', 'password_hash', 'indiceCorrecto'];
 
 // Entradas y respuestas sin ejemplo todavía (RT-B10): cada PR de ejemplos quita las suyas; al vaciarse se borra.
 const PENDIENTES_DE_EJEMPLO = [
-  // catálogo y cursos del instructor
-  'GET /cursos 200',
-  'POST /cursos (entrada)',
-  'POST /cursos 201',
-  'GET /cursos/{id} 200',
-  'PUT /cursos/{id} (entrada)',
-  'PUT /cursos/{id} 200',
-  'PATCH /cursos/{id}/estado (entrada)',
-  'PATCH /cursos/{id}/estado 200',
-  'GET /instructor/cursos 200',
-  'GET /instructor/cursos/{id} 200',
   // lecciones del instructor
   'GET /instructor/lecciones/{id} 200',
   'POST /cursos/{id}/lecciones (entrada)',
@@ -31,7 +20,6 @@ const PENDIENTES_DE_EJEMPLO = [
   'PATCH /cursos/{id}/lecciones/orden 200',
   'PUT /lecciones/{id} (entrada)',
   'PUT /lecciones/{id} 200',
-  'POST /cursos/{id}/inscripcion 201',
   // preguntas del instructor
   'POST /lecciones/{id}/preguntas (entrada)',
   'POST /lecciones/{id}/preguntas 201',
