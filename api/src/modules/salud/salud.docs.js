@@ -9,6 +9,7 @@ export const paths = {
           description: 'La API responde',
           content: {
             'application/json': {
+              example: { status: 'ok' },
               schema: {
                 type: 'object',
                 properties: { status: { type: 'string', example: 'ok' } },
