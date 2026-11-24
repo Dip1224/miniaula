@@ -11,28 +11,7 @@ import {
 const PROHIBIDOS = ['passwordHash', 'password_hash', 'indiceCorrecto'];
 
 // Entradas y respuestas sin ejemplo todavía (RT-B10): cada PR de ejemplos quita las suyas; al vaciarse se borra.
-const PENDIENTES_DE_EJEMPLO = [
-  // lecciones del instructor
-  'GET /instructor/lecciones/{id} 200',
-  'POST /cursos/{id}/lecciones (entrada)',
-  'POST /cursos/{id}/lecciones 201',
-  'PATCH /cursos/{id}/lecciones/orden (entrada)',
-  'PATCH /cursos/{id}/lecciones/orden 200',
-  'PUT /lecciones/{id} (entrada)',
-  'PUT /lecciones/{id} 200',
-  // preguntas del instructor
-  'POST /lecciones/{id}/preguntas (entrada)',
-  'POST /lecciones/{id}/preguntas 201',
-  'PUT /preguntas/{id} (entrada)',
-  'PUT /preguntas/{id} 200',
-  // lección y progreso del estudiante
-  'GET /lecciones/{id} 200',
-  'GET /cursos/{id}/progreso 200',
-  'POST /lecciones/{id}/completar (entrada)',
-  'POST /lecciones/{id}/completar 200',
-  'POST /lecciones/{id}/intentos (entrada)',
-  'POST /lecciones/{id}/intentos 201',
-];
+const PENDIENTES_DE_EJEMPLO = [];
 const CAMPOS_MIS_INSCRIPCIONES = ['completado', 'curso', 'fechaInscripcion', 'id', 'porcentaje'];
 const CAMPOS_CURSO_MIS_INSCRIPCIONES = [
   'categoria',
@@ -201,9 +180,9 @@ describe('documentación de la API', () => {
     const entrada = body.components.schemas.LeccionEntrada;
     expect(entrada.oneOf).toHaveLength(2);
     expect(entrada.discriminator.propertyName).toBe('tipo');
-    expect(body.paths['/cursos/{id}/lecciones'].post.responses['201'].content).toEqual({
-      'application/json': { schema: { $ref: '#/components/schemas/LeccionInstructor' } },
-    });
+    expect(
+      body.paths['/cursos/{id}/lecciones'].post.responses['201'].content['application/json'].schema,
+    ).toEqual({ $ref: '#/components/schemas/LeccionInstructor' });
     const respuestas = body.components.responses;
     const codigosDe = (nombre) => {
       const contenido = respuestas[nombre].content['application/json'];
