@@ -15,6 +15,19 @@ export async function obtenerProgreso(cursoId) {
   return respuesta.data;
 }
 
+// Progreso del estudiante en el curso, o `null` si no está inscrito (403 `NO_INSCRITO`).
+// Cualquier otro error se propaga. Sirve para saber si hay inscripción y dónde seguir.
+export async function buscarProgreso(cursoId) {
+  try {
+    return await obtenerProgreso(cursoId);
+  } catch (error) {
+    if (error?.response?.status === 403 && error.response.data?.error?.code === 'NO_INSCRITO') {
+      return null;
+    }
+    throw error;
+  }
+}
+
 export async function completarLeccion(id) {
   const respuesta = await api.post(`${rutaLeccion(id)}/completar`);
   return respuesta.data;

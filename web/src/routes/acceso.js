@@ -41,3 +41,9 @@ export function destinoTrasSesion(usuario, desde) {
 export function enlacesDeNavbar(usuario) {
   return usuario ? ENLACES_POR_ROL[usuario.rol] : ENLACES_INVITADO;
 }
+
+// Dentro de una lección (`/cursos/:cursoId/lecciones/:id`) el estudiante ya no está en el
+// catálogo: ahí `end` hace que «Catálogo» (`/cursos`) no cuente como activo por ser prefijo.
+export function esRutaDeLeccion(pathname) {
+  return /^\/cursos\/[^/]+\/lecciones(\/|$)/.test(pathname);
+}

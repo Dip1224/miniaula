@@ -7,14 +7,13 @@ import { AuthContexto } from '../context/authContexto.js';
 import { pulsar } from '../pruebas/dom.js';
 import { usuarioDePrueba } from '../pruebas/tokenDePrueba.js';
 import { obtenerCurso } from '../services/catalogo.js';
-import { buscarInscripcion, inscribirse } from '../services/inscripciones.js';
+import { buscarProgreso } from '../services/aprendizaje.js';
+import { inscribirse } from '../services/inscripciones.js';
 import DetalleCurso from './DetalleCurso.jsx';
 
 vi.mock('../services/catalogo.js', () => ({ obtenerCurso: vi.fn() }));
-vi.mock('../services/inscripciones.js', () => ({
-  buscarInscripcion: vi.fn(),
-  inscribirse: vi.fn(),
-}));
+vi.mock('../services/aprendizaje.js', () => ({ buscarProgreso: vi.fn() }));
+vi.mock('../services/inscripciones.js', () => ({ inscribirse: vi.fn() }));
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -42,8 +41,15 @@ function cursoDePrueba(cambios = {}) {
   };
 }
 
-function inscripcionDePrueba() {
-  return { id: 12, porcentaje: 0, completado: false, curso: { id: 7 } };
+// Progreso de `React desde cero`: cada estado es el de la lección 31, 32, ... en ese orden.
+function progresoDePrueba(...estados) {
+  const lecciones = estados.length > 0 ? estados : ['disponible', 'bloqueada'];
+  return {
+    cursoId: 7,
+    porcentaje: 0,
+    completado: false,
+    lecciones: lecciones.map((estado, i) => ({ id: 31 + i, orden: i + 1, estado })),
+  };
 }
 
 function falla(status, code, message) {
@@ -89,7 +95,7 @@ const estado = () => contenedor.querySelector('[role="status"]')?.textContent ??
 beforeEach(() => {
   vi.resetAllMocks();
   obtenerCurso.mockResolvedValue(cursoDePrueba());
-  buscarInscripcion.mockResolvedValue(null);
+  buscarProgreso.mockResolvedValue(null);
   contenedor = document.createElement('div');
   document.body.append(contenedor);
   raiz = createRoot(contenedor);
@@ -153,7 +159,7 @@ describe('Detalle del curso', () => {
       expect(enlace('Ingresa para inscribirte').getAttribute('href')).toBe('/login');
       expect(enlace('Crear cuenta').getAttribute('href')).toBe('/registro');
       expect(boton('Inscribirme')).toBeUndefined();
-      expect(buscarInscripcion).not.toHaveBeenCalled();
+      expect(buscarProgreso).not.toHaveBeenCalled();
     });
 
     it('sin sesión, ingresar lleva a login recordando el detalle para volver', async () => {
@@ -172,19 +178,19 @@ describe('Detalle del curso', () => {
       expect(boton('Inscribirme')).toBeUndefined();
       expect(enlace('Continuar')).toBeUndefined();
       expect(enlace('Ingresa para inscribirte')).toBeUndefined();
-      expect(buscarInscripcion).not.toHaveBeenCalled();
+      expect(buscarProgreso).not.toHaveBeenCalled();
     });
 
     it('el estudiante no inscrito ve "Inscribirme"', async () => {
       await montar({ usuario: estudiante });
 
-      expect(buscarInscripcion).toHaveBeenCalledWith(7);
+      expect(buscarProgreso).toHaveBeenCalledWith(7);
       expect(boton('Inscribirme')).toBeDefined();
       expect(enlace('Continuar')).toBeUndefined();
     });
 
     it('el estudiante inscrito ve "Continuar" hacia la primera lección y no "Inscribirme"', async () => {
-      buscarInscripcion.mockResolvedValue(inscripcionDePrueba());
+      buscarProgreso.mockResolvedValue(progresoDePrueba());
       await montar({ usuario: estudiante });
 
       expect(enlace('Continuar').getAttribute('href')).toBe('/cursos/7/lecciones/31');
@@ -192,8 +198,22 @@ describe('Detalle del curso', () => {
       expect(inscribirse).not.toHaveBeenCalled();
     });
 
+    it('«Continuar» lleva a la lección disponible según el progreso', async () => {
+      buscarProgreso.mockResolvedValue(progresoDePrueba('completada', 'disponible'));
+      await montar({ usuario: estudiante });
+
+      expect(enlace('Continuar').getAttribute('href')).toBe('/cursos/7/lecciones/32');
+    });
+
+    it('con todas las lecciones completadas «Continuar» lleva a la primera', async () => {
+      buscarProgreso.mockResolvedValue(progresoDePrueba('completada', 'completada'));
+      await montar({ usuario: estudiante });
+
+      expect(enlace('Continuar').getAttribute('href')).toBe('/cursos/7/lecciones/31');
+    });
+
     it('mientras comprueba la inscripción no ofrece "Inscribirme"', async () => {
-      buscarInscripcion.mockReturnValue(new Promise(() => {}));
+      buscarProgreso.mockReturnValue(new Promise(() => {}));
       await montar({ usuario: estudiante });
 
       expect(estado()).toContain('Cargando');
@@ -201,14 +221,14 @@ describe('Detalle del curso', () => {
     });
 
     it('si falla la comprobación lo avisa y Reintentar vuelve a consultar', async () => {
-      buscarInscripcion.mockRejectedValueOnce(falla(500, 'ERROR_INTERNO', 'Algo falló'));
+      buscarProgreso.mockRejectedValueOnce(falla(500, 'ERROR_INTERNO', 'Algo falló'));
       await montar({ usuario: estudiante });
       expect(alerta()).toContain('Algo falló');
       expect(boton('Inscribirme')).toBeUndefined();
 
       await pulsar(boton('Reintentar'));
 
-      expect(buscarInscripcion).toHaveBeenCalledTimes(2);
+      expect(buscarProgreso).toHaveBeenCalledTimes(2);
       expect(boton('Inscribirme')).toBeDefined();
     });
 
@@ -229,7 +249,7 @@ describe('Detalle del curso', () => {
 
     it('el inscrito en un curso archivado conserva "Continuar"', async () => {
       obtenerCurso.mockResolvedValue(cursoDePrueba({ estado: 'archivado' }));
-      buscarInscripcion.mockResolvedValue(inscripcionDePrueba());
+      buscarProgreso.mockResolvedValue(progresoDePrueba());
       await montar({ usuario: estudiante });
 
       expect(contenedor.textContent).toContain('Archivado');
@@ -239,13 +259,15 @@ describe('Detalle del curso', () => {
   });
 
   describe('inscribirse', () => {
-    it('con 201 pasa a "Continuar" y lo avisa', async () => {
+    it('con 201 pasa a "Continuar" hacia la primera lección y lo avisa', async () => {
       inscribirse.mockResolvedValue({ id: 1, cursoId: 7, completado: false });
+      buscarProgreso.mockResolvedValueOnce(null).mockResolvedValueOnce(progresoDePrueba());
       await montar({ usuario: estudiante });
 
       await pulsar(boton('Inscribirme'));
 
       expect(inscribirse).toHaveBeenCalledWith(7);
+      expect(buscarProgreso).toHaveBeenCalledTimes(2);
       expect(boton('Inscribirme')).toBeUndefined();
       expect(enlace('Continuar').getAttribute('href')).toBe('/cursos/7/lecciones/31');
       expect(estado()).toContain('Te inscribiste');
@@ -270,11 +292,15 @@ describe('Detalle del curso', () => {
       inscribirse.mockRejectedValue(
         falla(409, 'INSCRIPCION_DUPLICADA', 'Ya estás inscrito en este curso'),
       );
+      buscarProgreso
+        .mockResolvedValueOnce(null)
+        .mockResolvedValueOnce(progresoDePrueba('completada', 'disponible'));
       await montar({ usuario: estudiante });
 
       await pulsar(boton('Inscribirme'));
 
-      expect(enlace('Continuar')).toBeDefined();
+      expect(buscarProgreso).toHaveBeenCalledTimes(2);
+      expect(enlace('Continuar').getAttribute('href')).toBe('/cursos/7/lecciones/32');
       expect(boton('Inscribirme')).toBeUndefined();
       expect(estado()).toContain('Ya estabas inscrito');
       expect(alerta()).toBeNull();
