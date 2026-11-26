@@ -10,8 +10,6 @@ import {
 
 const PROHIBIDOS = ['passwordHash', 'password_hash', 'indiceCorrecto'];
 
-// Entradas y respuestas sin ejemplo todavía (RT-B10): cada PR de ejemplos quita las suyas; al vaciarse se borra.
-const PENDIENTES_DE_EJEMPLO = [];
 const CAMPOS_MIS_INSCRIPCIONES = ['completado', 'curso', 'fechaInscripcion', 'id', 'porcentaje'];
 const CAMPOS_CURSO_MIS_INSCRIPCIONES = [
   'categoria',
@@ -440,10 +438,10 @@ describe('ejemplos de la documentación', () => {
     expect(invalidos).toEqual([]);
   });
 
-  it('cada entrada y respuesta con cuerpo trae ejemplo, salvo las pendientes', async () => {
+  it('cada entrada y respuesta con cuerpo trae ejemplo', async () => {
     const sinEjemplo = cuerposSinEjemplo(await leerEspecificacion());
 
-    expect(sinEjemplo.sort()).toEqual([...PENDIENTES_DE_EJEMPLO].sort());
+    expect(sinEjemplo).toEqual([]);
   });
 
   it('ningún ejemplo de respuesta trae el hash ni la respuesta correcta', async () => {
