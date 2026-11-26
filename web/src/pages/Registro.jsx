@@ -11,6 +11,7 @@ import { registrar } from '../services/auth.js';
 import { ETIQUETAS_ROL, ROLES } from '../utils/catalogos.js';
 
 const VALORES_INICIALES = { nombre: '', email: '', password: '', rol: '' };
+const CAMPOS = Object.keys(VALORES_INICIALES);
 
 export default function Registro() {
   const entrar = useEntrar();
@@ -27,7 +28,12 @@ export default function Registro() {
     try {
       entrar(await registrar(datos));
     } catch (error) {
-      setErrorGeneral(aplicarErroresDeApi(error, setError, { EMAIL_DUPLICADO: 'email' }));
+      setErrorGeneral(
+        aplicarErroresDeApi(error, setError, {
+          campos: CAMPOS,
+          camposPorCodigo: { EMAIL_DUPLICADO: 'email' },
+        }),
+      );
     }
   }
 

@@ -188,6 +188,22 @@ describe('Login', () => {
     expect(document.activeElement).toBe(campo('email'));
   });
 
+  it('el error de un campo que el formulario no tiene se muestra arriba', async () => {
+    servidor.responder.mockResolvedValue(
+      respuestaDeError(400, 'VALIDACION', 'Datos inválidos', [
+        { campo: 'rol', mensaje: 'Campo no permitido' },
+        { campo: 'password', mensaje: 'Contraseña inválida' },
+      ]),
+    );
+    await montar();
+
+    await ingresar();
+
+    expect(alerta()).toBe('rol: Campo no permitido');
+    expect(errorDe('password')).toBe('Contraseña inválida');
+    expect(document.activeElement).toBe(campo('password'));
+  });
+
   it('sin conexión muestra un mensaje claro', async () => {
     servidor.responder.mockRejectedValue(new Error('Network Error'));
     await montar();
