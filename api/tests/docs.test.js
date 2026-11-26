@@ -158,6 +158,22 @@ describe('documentación de la API', () => {
     expect(body.components.responses.PasswordActualIncorrecta).toBeDefined();
   });
 
+  it('documenta el límite de las contraseñas como lo valida la API: bytes o caracteres', async () => {
+    const { body } = await request(crearAppDePrueba()).get('/api/openapi.json');
+    const { RegistroEntrada, LoginEntrada, PerfilEntrada } = body.components.schemas;
+    const enBytes = [
+      RegistroEntrada.properties.password,
+      LoginEntrada.properties.password,
+      PerfilEntrada.properties.passwordNueva,
+    ];
+
+    for (const campo of enBytes) {
+      expect(campo.maxLength).toBeUndefined();
+      expect(campo.description).toBe('Hasta 72 bytes en UTF-8');
+    }
+    expect(PerfilEntrada.properties.passwordActual.maxLength).toBe(72);
+  });
+
   it('documenta los endpoints de lecciones del instructor con todos sus códigos', async () => {
     const { body } = await request(crearAppDePrueba()).get('/api/openapi.json');
     const esperados = {

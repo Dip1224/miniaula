@@ -1,10 +1,8 @@
 import { z } from 'zod';
+import { MENSAJE_PASSWORD_LARGA, passwordNoSuperaBytesBcrypt } from '../../utils/password.js';
 import { ROLES } from '../../utils/roles.js';
 
 const emailNormalizado = z.string().trim().toLowerCase();
-
-const passwordNoSuperaBytesBcrypt = (password) => Buffer.byteLength(password, 'utf8') <= 72;
-const MENSAJE_PASSWORD_LARGA = 'La contraseña es demasiado larga';
 
 export const esquemaRegistroEntrada = z
   .object({

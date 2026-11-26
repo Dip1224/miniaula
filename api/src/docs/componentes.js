@@ -57,6 +57,9 @@ const variosEjemplos = (description, fabricas) => ({
   },
 });
 
+// Sin `maxLength`: ese límite cuenta caracteres y la API mide bytes.
+const HASTA_72_BYTES = 'Hasta 72 bytes en UTF-8';
+
 const camposCurso = {
   id: { type: 'integer', example: 1 },
   titulo: { type: 'string', minLength: 3, maxLength: 120, example: 'Node desde cero' },
@@ -175,7 +178,7 @@ export const componentes = {
           example: 'ana@miniaula.test',
           description: 'Se guarda en minúsculas',
         },
-        password: { type: 'string', minLength: 8, maxLength: 72, format: 'password' },
+        password: { type: 'string', minLength: 8, format: 'password', description: HASTA_72_BYTES },
         rol: { type: 'string', enum: ['estudiante', 'instructor'] },
       },
     },
@@ -185,7 +188,7 @@ export const componentes = {
       additionalProperties: false,
       properties: {
         email: { type: 'string', example: 'ana@miniaula.test' },
-        password: { type: 'string', maxLength: 72, format: 'password' },
+        password: { type: 'string', format: 'password', description: HASTA_72_BYTES },
       },
     },
     PerfilEntrada: {
@@ -200,7 +203,12 @@ export const componentes = {
           format: 'password',
           description: 'Obligatoria si se envía passwordNueva',
         },
-        passwordNueva: { type: 'string', minLength: 8, maxLength: 72, format: 'password' },
+        passwordNueva: {
+          type: 'string',
+          minLength: 8,
+          format: 'password',
+          description: HASTA_72_BYTES,
+        },
       },
       description: 'passwordNueva es opcional; si se envía, requiere passwordActual',
     },
