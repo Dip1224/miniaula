@@ -25,7 +25,7 @@ export default function Login() {
     try {
       entrar(await login(datos));
     } catch (error) {
-      setErrorGeneral(aplicarErroresDeApi(error, setError));
+      setErrorGeneral(aplicarErroresDeApi(error, setError, { campos: ['email', 'password'] }));
     }
   }
 

@@ -62,6 +62,11 @@ const esquemaLeccion = z.discriminatedUnion('tipo', [
 
 const NUEVA = { tipo: 'contenido', titulo: '', contenido: '', videoUrl: '', notaMinima: '' };
 
+const CAMPOS_POR_TIPO = {
+  contenido: ['titulo', 'contenido', 'videoUrl'],
+  cuestionario: ['titulo', 'notaMinima'],
+};
+
 const CONTROL =
   'w-full rounded-md border border-slate-300 bg-white px-3 text-base text-slate-900 focus-visible:outline-2 focus-visible:outline-slate-900 aria-invalid:border-red-500 read-only:bg-slate-100';
 
@@ -125,6 +130,7 @@ function FormularioLeccion({ leccion, textoEnviar, alEnviar }) {
     register,
     handleSubmit,
     setError,
+    getValues,
     control,
     formState: { errors, isSubmitting },
   } = useForm({ resolver: zodResolver(esquemaLeccion), defaultValues: valoresDe(leccion) });
@@ -136,7 +142,8 @@ function FormularioLeccion({ leccion, textoEnviar, alEnviar }) {
     try {
       await alEnviar(datos);
     } catch (error) {
-      setErrorGeneral(aplicarErroresDeApi(error, setError));
+      const campos = CAMPOS_POR_TIPO[getValues('tipo')];
+      setErrorGeneral(aplicarErroresDeApi(error, setError, { campos }));
     }
   }
 

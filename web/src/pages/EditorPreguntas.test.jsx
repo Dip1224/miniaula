@@ -405,6 +405,30 @@ describe('EditorPreguntas: crear', () => {
     expect(formularios()[0] ?? null).not.toBeNull();
   });
 
+  it('un 400 sobre campos que el formulario no tiene los muestra en el mensaje general', async () => {
+    cargar();
+    crearPregunta.mockRejectedValue(
+      errorDeApi(400, {
+        code: 'VALIDACION',
+        message: 'Datos inválidos',
+        details: [
+          { campo: 'puntaje', mensaje: 'Campo no permitido' },
+          { campo: 'opciones.2', mensaje: 'Opción inválida' },
+          { campo: 'opciones.5', mensaje: 'Sobra esta opción' },
+        ],
+      }),
+    );
+    await montar();
+
+    await pulsar(boton('Agregar pregunta'));
+    await pulsar(boton('Agregar opción'));
+    await llenarFormulario({ enunciado: 'x', opciones: ['a', 'b', 'c'], correcta: 1 });
+    await pulsar(boton('Crear pregunta'));
+
+    expect(alertas()).toEqual(['puntaje: Campo no permitido; opciones.5: Sobra esta opción']);
+    expect(error('pregunta-opcion-2')).toBe('Opción inválida');
+  });
+
   it('un 422 CURSO_CON_AVANCE se muestra en el formulario sin cerrarlo', async () => {
     cargar();
     crearPregunta.mockRejectedValue(

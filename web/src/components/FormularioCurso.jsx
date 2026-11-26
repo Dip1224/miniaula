@@ -18,6 +18,7 @@ const esquemaCurso = z.object({
 });
 
 const VACIO = { titulo: '', descripcion: '', categoria: '', nivel: '' };
+const CAMPOS = Object.keys(VACIO);
 
 const CONTROL =
   'w-full rounded-md border border-slate-300 bg-white px-3 text-base text-slate-900 focus-visible:outline-2 focus-visible:outline-slate-900 aria-invalid:border-red-500';
@@ -68,7 +69,7 @@ export function FormularioCurso({ curso, textoEnviar, bloqueado = false, alEnvia
     try {
       await alEnviar(datos);
     } catch (error) {
-      setErrorGeneral(aplicarErroresDeApi(error, setError));
+      setErrorGeneral(aplicarErroresDeApi(error, setError, { campos: CAMPOS }));
     }
   }
 

@@ -51,10 +51,13 @@ export function FormularioPregunta({ pregunta, alEnviar, alCancelar }) {
     try {
       await alEnviar(datos);
     } catch (error) {
-      const general = aplicarErroresDeApi(error, (campo, ...resto) =>
-        setError(campoDelFormulario(campo), ...resto),
+      const opciones = getValues('opciones').map((_, indice) => `opciones.${indice}.texto`);
+      setErrorGeneral(
+        aplicarErroresDeApi(error, setError, {
+          campos: ['enunciado', 'opciones', 'indiceCorrecto', ...opciones],
+          traducirCampo: campoDelFormulario,
+        }),
       );
-      setErrorGeneral(general);
     }
   }
 

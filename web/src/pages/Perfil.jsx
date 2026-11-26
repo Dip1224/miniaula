@@ -35,7 +35,10 @@ export default function Perfil() {
       setGuardado(true);
     } catch (error) {
       setErrorGeneral(
-        aplicarErroresDeApi(error, setError, { PASSWORD_ACTUAL_INCORRECTA: 'passwordActual' }),
+        aplicarErroresDeApi(error, setError, {
+          campos: ['nombre', 'passwordActual', 'passwordNueva'],
+          camposPorCodigo: { PASSWORD_ACTUAL_INCORRECTA: 'passwordActual' },
+        }),
       );
     }
   }

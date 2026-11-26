@@ -36,7 +36,7 @@ export function FormularioNotaMinima({ notaMinima, bloqueada, alGuardar }) {
       await alGuardar(datos.notaMinima);
       setGuardada(true);
     } catch (error) {
-      setErrorGeneral(aplicarErroresDeApi(error, setError));
+      setErrorGeneral(aplicarErroresDeApi(error, setError, { campos: ['notaMinima'] }));
     }
   }
 
