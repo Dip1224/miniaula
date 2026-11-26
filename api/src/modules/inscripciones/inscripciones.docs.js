@@ -21,7 +21,15 @@ export const paths = {
         201: {
           description: 'Inscripción creada',
           content: {
-            'application/json': { schema: { $ref: '#/components/schemas/Inscripcion' } },
+            'application/json': {
+              schema: { $ref: '#/components/schemas/Inscripcion' },
+              example: {
+                id: 12,
+                cursoId: 3,
+                fechaInscripcion: '2026-11-15T14:00:00.000Z',
+                completado: false,
+              },
+            },
           },
         },
         400: respuesta('Validacion'),

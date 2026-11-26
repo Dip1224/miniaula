@@ -5,7 +5,23 @@ const ref = (nombre) => ({ $ref: `#/components/schemas/${nombre}` });
 
 const respuesta = (nombre) => ({ $ref: `#/components/responses/${nombre}` });
 
-const json = (schema) => ({ content: { 'application/json': { schema } } });
+const json = (schema, example) => ({ content: { 'application/json': { schema, example } } });
+
+const temario = [
+  { id: 1, titulo: 'Qué es Node', tipo: 'contenido', orden: 1 },
+  { id: 2, titulo: 'Primer cuestionario', tipo: 'cuestionario', orden: 2 },
+  { id: 3, titulo: 'Módulos y paquetes', tipo: 'contenido', orden: 3 },
+];
+const curso = {
+  id: 3,
+  titulo: 'Node desde cero',
+  descripcion: 'Un curso corto para empezar con Node',
+  categoria: 'programacion',
+  nivel: 'basico',
+  estado: 'publicado',
+  creadoEn: '2026-11-15T14:00:00.000Z',
+  totalLecciones: temario.length,
+};
 
 export const paths = {
   '/cursos': {
@@ -32,14 +48,17 @@ export const paths = {
       responses: {
         200: {
           description: 'Página del catálogo (puede venir vacía)',
-          ...json({
-            type: 'object',
-            required: ['data', 'meta'],
-            properties: {
-              data: { type: 'array', items: ref('CursoCatalogo') },
-              meta: ref('MetaPaginacion'),
+          ...json(
+            {
+              type: 'object',
+              required: ['data', 'meta'],
+              properties: {
+                data: { type: 'array', items: ref('CursoCatalogo') },
+                meta: ref('MetaPaginacion'),
+              },
             },
-          }),
+            { data: [curso], meta: { page: 1, limit: 10, total: 1, totalPages: 1 } },
+          ),
         },
         400: respuesta('Validacion'),
       },
@@ -61,7 +80,10 @@ export const paths = {
         },
       ],
       responses: {
-        200: { description: 'Curso con su temario', ...json(ref('CursoDetalle')) },
+        200: {
+          description: 'Curso con su temario',
+          ...json(ref('CursoDetalle'), { ...curso, lecciones: temario }),
+        },
         400: respuesta('Validacion'),
         404: respuesta('NoEncontrado'),
       },
