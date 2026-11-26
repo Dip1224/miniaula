@@ -306,6 +306,36 @@ describe('Detalle del curso', () => {
       expect(alerta()).toBeNull();
     });
 
+    it('«Continuar» aparece sin esperar el progreso y se actualiza cuando llega', async () => {
+      const progreso = diferida();
+      inscribirse.mockResolvedValue({ id: 1 });
+      buscarProgreso.mockResolvedValueOnce(null).mockReturnValueOnce(progreso.promesa);
+      await montar({ usuario: estudiante });
+
+      await pulsar(boton('Inscribirme'));
+
+      expect(enlace('Continuar').getAttribute('href')).toBe('/cursos/7/lecciones/31');
+      expect(contenedor.textContent).not.toContain('Cargando');
+
+      await act(async () => progreso.resolver(progresoDePrueba('completada', 'disponible')));
+      expect(enlace('Continuar').getAttribute('href')).toBe('/cursos/7/lecciones/32');
+    });
+
+    it('si falla la recarga del progreso tras inscribirse, sigue «Continuar» sin error', async () => {
+      inscribirse.mockResolvedValue({ id: 1 });
+      buscarProgreso
+        .mockResolvedValueOnce(null)
+        .mockRejectedValueOnce(falla(500, 'ERROR_INTERNO', 'Algo falló'));
+      await montar({ usuario: estudiante });
+
+      await pulsar(boton('Inscribirme'));
+
+      expect(buscarProgreso).toHaveBeenCalledTimes(2);
+      expect(enlace('Continuar').getAttribute('href')).toBe('/cursos/7/lecciones/31');
+      expect(estado()).toContain('Te inscribiste');
+      expect(alerta()).toBeNull();
+    });
+
     it('con 422 CURSO_ARCHIVADO muestra el mensaje de la API y deja de ofrecer inscribirse', async () => {
       inscribirse.mockRejectedValue(
         falla(422, 'CURSO_ARCHIVADO', 'El curso está archivado y no admite inscripciones'),
