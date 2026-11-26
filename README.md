@@ -159,6 +159,145 @@ Todas las rutas usan el prefijo `/api`. Los errores siempre tienen la forma
 
 Cada endpoint nuevo se documenta en el mismo cambio que lo agrega.
 
+## Arquitectura
+
+### API (`api/src/`)
+
+Un módulo por dominio en `modules/` (`auth`, `usuarios`, `catalogo`, `cursos`, `lecciones`, `preguntas`,
+`inscripciones`, `progreso`, `panel` y `salud`), cada uno con las mismas capas:
+
+```
+petición → routes → middlewares → controller → service → repository → modelos de Sequelize → PostgreSQL
+```
+
+| Capa | Qué hace |
+|---|---|
+| `*.routes.js` | Declara la ruta y encadena los middlewares que le tocan |
+| `*.schemas.js` | Esquemas Zod de `body`, `params` y `query`; el middleware `validar` los aplica antes del controlador |
+| `*.controller.js` | Lee la petición ya validada, llama al servicio y responde. Sin reglas de negocio ni consultas |
+| `*.service.js` | Reglas de negocio (RN-01 a RN-08), transacciones y errores con código propio |
+| `*.repository.js` | Las únicas consultas a la base, con los modelos de `models/` |
+| `*.docs.js` | La parte de la especificación OpenAPI de ese módulo, con ejemplos |
+
+Middlewares compartidos (`middlewares/`):
+
+| Middleware | Para qué |
+|---|---|
+| `autenticar` | Verifica el JWT (`Authorization: Bearer …`) y deja el usuario en la petición |
+| `requerirRol` | Deja pasar solo al rol indicado (`instructor` o `estudiante`) |
+| `duenio` | Carga el curso, la lección o la pregunta y comprueba que sea del instructor del token (RN-07) |
+| `inscripcion` | Comprueba que el estudiante esté inscrito en el curso de la lección antes de mostrarla (RT-B03) |
+| `validar` | Aplica el esquema Zod; si falla responde 400 `VALIDACION` con el detalle de cada campo |
+| `limiteLogin` | Rate limit del login: 10 intentos fallidos por IP cada 15 minutos |
+| `noEncontrado` y `errores` | 404 para rutas que no existen y manejador central que da siempre `{ "error": { "code", "message", "details" } }` |
+
+En `app.js` van, en este orden: logs de cada petición con pino (sin el header `Authorization`), helmet, CORS con el
+origen de la web, JSON, el límite del login, las rutas y, al final, los dos manejadores de error.
+
+### Web (`web/src/`)
+
+| Carpeta | Qué hay |
+|---|---|
+| `pages/` | Una pantalla por ruta (14) |
+| `components/` | Piezas reutilizables: navbar, formularios, `EstadoRemoto` (carga, error y vacío), paginación |
+| `routes/` | Rutas protegidas por sesión y por rol, y las reglas de navegación |
+| `context/` | `AuthContext`: usuario y token, guardados en `localStorage` |
+| `hooks/` | `useAuth`, `useFetch` (carga con reintento que descarta respuestas viejas), `useInscripcionEnCurso` |
+| `services/` | Un archivo por recurso de la API sobre una instancia de axios; los interceptores agregan el token y cierran la sesión ante un 401 |
+| `formularios/` | Esquemas Zod de los formularios (mensajes en español) y el paso de los errores de la API a cada campo |
+
+Las reglas de negocio se validan siempre en la API; las de la web son solo ayuda para el usuario.
+
+## Decisión técnica: calificar en el servidor con el curso bloqueado
+
+El reto central es el avance secuencial: una lección se desbloquea solo si las anteriores están superadas, y un
+cuestionario permite como máximo 3 intentos (RN-01 a RN-03). Si el estudiante manda dos intentos a la vez (doble clic,
+dos pestañas), las dos peticiones podrían leer "le queda 1 intento" y guardar las dos.
+
+Cómo lo resolvimos:
+
+1. **La respuesta correcta nunca sale del servidor.** `indiceCorrecto` no aparece en ninguna respuesta, ni siquiera
+   para el instructor (D1). El estudiante envía los índices elegidos y la nota la calcula la API
+   (`api/src/utils/calificar.js`).
+2. **Todo pasa en una transacción con el curso bloqueado.** Completar una lección o rendir un cuestionario abre una
+   transacción y bloquea la fila del curso con `SELECT … FOR UPDATE` (`bloquearCurso` en
+   `api/src/modules/cursos/cursos.repository.js`). Dentro, y en este orden: se vuelve a comprobar que la lección esté
+   desbloqueada, que sea un cuestionario con preguntas y que queden intentos; después se califica y se guardan el
+   intento, la mejor nota y el porcentaje del curso. Una segunda petición espera a que termine la primera y ve el
+   progreso ya actualizado.
+3. **La base lo garantiza también.** `progresos` tiene `CHECK (intentos BETWEEN 0 AND 3)` y una fila única por
+   inscripción y lección, así que un error en el código tampoco podría guardar un cuarto intento.
+
+El test `dos intentos a la vez cuando queda uno: un 201 y un 422, y quedan 3 intentos`
+(`api/tests/intentos.test.js`) lanza las dos peticiones a la vez contra PostgreSQL real y comprueba el resultado.
+
+Por qué no calificar en el navegador: habría que mandarle las respuestas correctas junto con la lección, y
+cualquiera las vería en las herramientas del navegador (RN-02).
+
+## Modelo de datos
+
+Las seis entidades del enunciado, con los mismos campos (en la base, en `snake_case`):
+
+| Tabla | Campos | Relaciones |
+|---|---|---|
+| `usuarios` | `id`, `nombre`, `email`, `password_hash`, `rol`, `creado_en` | Un instructor tiene muchos cursos; un estudiante, muchas inscripciones |
+| `cursos` | `id`, `titulo`, `descripcion`, `categoria`, `nivel`, `estado`, `instructor_id`, `creado_en` | Tiene muchas lecciones e inscripciones |
+| `lecciones` | `id`, `titulo`, `tipo`, `contenido`, `video_url`, `orden`, `nota_minima`, `curso_id` | Un cuestionario tiene muchas preguntas |
+| `preguntas` | `id`, `enunciado`, `opciones` (JSONB), `indice_correcto`, `leccion_id` | Pertenece a una lección |
+| `inscripciones` | `id`, `estudiante_id`, `curso_id`, `fecha_inscripcion`, `completado` | Única por estudiante y curso |
+| `progresos` | `id`, `inscripcion_id`, `leccion_id`, `completada`, `intentos`, `mejor_nota`, `actualizado_en` | Único por inscripción y lección |
+
+No agregamos tablas ni columnas. Sí agregamos restricciones en la base para que las reglas valgan aunque falle el
+código (`api/src/db/migrations/`):
+
+- **Valores válidos:** `rol`, `categoria`, `nivel`, `estado` y `tipo` solo aceptan los de sus listas; el email se
+  guarda en minúsculas y es único.
+- **Lecciones:** `orden` desde 1 y único por curso. La unicidad es *diferible* para poder reordenar todas las
+  lecciones en una sola transacción. `nota_minima` va de 0 a 100, solo existe en los cuestionarios y es obligatoria
+  en ellos.
+- **Preguntas:** entre 2 y 6 opciones, y `indice_correcto` dentro de ese rango.
+- **Progreso:** `intentos` de 0 a 3 y `mejor_nota` de 0 a 100.
+- **Borrados:** borrar un curso borra sus lecciones y preguntas, pero un curso con inscritos no se puede borrar
+  (RN-06: se archiva). Tampoco se borra un usuario con cursos o inscripciones.
+- **Índices** en las claves foráneas que se consultan seguido (`instructor_id`, `curso_id`, `leccion_id`) y en
+  `cursos.estado` para el catálogo.
+
+## Seguridad y dependencias
+
+- Contraseñas con bcrypt (hasta 72 bytes, el límite de bcrypt); JWT con expiración; rate limit en el login; helmet;
+  CORS solo con el origen de la web; los logs no guardan el header `Authorization`.
+- Ninguna respuesta incluye `passwordHash` ni `indiceCorrecto`: hay tests de la API y de la documentación que lo
+  comprueban.
+
+Resultado de `npm audit --omit=dev` (solo dependencias de producción), medido el 2026-11-26:
+
+| Parte | Resultado |
+|---|---|
+| `web/` | 0 vulnerabilidades |
+| `api/` | 7 moderadas, ninguna alta ni crítica, todas en dos cadenas sin arreglo compatible |
+
+Las 7 moderadas de la API:
+
+- **`sequelize-cli` → `js-beautify` → `editorconfig`, `glob`, `minimatch`.** `sequelize-cli` solo corre las
+  migraciones y el seed al arrancar; no atiende peticiones. npm propone pasar a una versión vieja que rompe los
+  comandos.
+- **`sequelize` → `uuid`.** El fallo está en `uuid` v3/v5/v6 cuando se le pasa un buffer, y la API no genera UUID
+  (los ids son enteros). El único "arreglo" que ofrece npm es bajar a `sequelize` 3, varios años más viejo.
+
+Se revisan de nuevo antes de cada entrega.
+
+## Integración continua
+
+Cada pull request y cada push a `main` corren en GitHub Actions:
+
+| Workflow | Job | Qué comprueba |
+|---|---|---|
+| `pruebas` | `api` | `npm ci`, lint, formato y todos los tests contra PostgreSQL 17 (el mismo de Docker) |
+| `pruebas` | `web` | `npm ci`, lint, formato, tests y `npm run build` |
+| `Higiene del repo` | `Archivos ignorados fuera del repo` | Que ningún archivo de `.gitignore` (por ejemplo un `.env`) esté versionado |
+
+Acuerdo del equipo: no se mergea un PR con un check en rojo.
+
 ## Decisiones de producto
 
 Reglas que el enunciado no fija y que decidimos nosotros:
