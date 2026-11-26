@@ -12,15 +12,6 @@ const PROHIBIDOS = ['passwordHash', 'password_hash', 'indiceCorrecto'];
 
 // Entradas y respuestas sin ejemplo todavía (RT-B10): cada PR de ejemplos quita las suyas; al vaciarse se borra.
 const PENDIENTES_DE_EJEMPLO = [
-  'GET /health 200',
-  // autenticación y perfil
-  'POST /auth/register (entrada)',
-  'POST /auth/register 201',
-  'POST /auth/login (entrada)',
-  'POST /auth/login 200',
-  'GET /users/me 200',
-  'PUT /users/me (entrada)',
-  'PUT /users/me 200',
   // catálogo y cursos del instructor
   'GET /cursos 200',
   'POST /cursos (entrada)',
