@@ -118,12 +118,12 @@ describe('Detalle del curso', () => {
     expect(obtenerCurso).toHaveBeenCalledWith('7');
   });
 
-  it('mientras carga muestra el aviso de carga', async () => {
+  it('mientras carga muestra un título y el aviso de carga', async () => {
     obtenerCurso.mockReturnValue(new Promise(() => {}));
     await montar();
 
     expect(estado()).toContain('Cargando');
-    expect(contenedor.querySelector('h1')).toBeNull();
+    expect(contenedor.querySelector('h1').textContent).toBe('Detalle del curso');
   });
 
   it('un curso inexistente muestra su vista de "no encontrado" con salida al catálogo', async () => {
@@ -145,11 +145,13 @@ describe('Detalle del curso', () => {
     obtenerCurso.mockRejectedValueOnce(falla(500, 'ERROR_INTERNO', 'Algo falló'));
     await montar();
     expect(alerta()).toContain('Algo falló');
+    expect(contenedor.querySelector('h1').textContent).toBe('Detalle del curso');
 
     await pulsar(boton('Reintentar'));
 
     expect(obtenerCurso).toHaveBeenCalledTimes(2);
-    expect(contenedor.querySelector('h1').textContent).toBe('React desde cero');
+    const titulos = [...contenedor.querySelectorAll('h1')].map((h1) => h1.textContent);
+    expect(titulos).toEqual(['React desde cero']);
   });
 
   describe('botón según la sesión', () => {

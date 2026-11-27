@@ -356,13 +356,31 @@ describe('EditorLeccion: editar', () => {
     expect(campo('titulo')).toBeNull();
   });
 
-  it('un error al cargar el curso se muestra con reintento', async () => {
+  it.each([
+    [403, 'SIN_PERMISO', 'Sin permiso', 'Este curso es de otro instructor'],
+    [404, 'NO_ENCONTRADO', 'Curso no encontrado', 'El curso no existe'],
+  ])('un %i al cargar el curso ofrece volver a mis cursos, sin Reintentar', async (...caso) => {
+    const [status, code, titulo, texto] = caso;
+    obtenerMiCurso.mockRejectedValue(errorDeApi(status, { code, message: 'Error' }));
+    await montar('/instructor/cursos/7/lecciones/21');
+
+    expect(contenedor.querySelector('h1').textContent).toBe(titulo);
+    expect(contenedor.textContent).toContain(texto);
+    expect(boton('Reintentar')).toBeUndefined();
+    expect(contenedor.querySelector('a[href="/instructor/cursos/7"]')).toBeNull();
+    const volver = [...contenedor.querySelectorAll('a')].find(
+      (a) => a.textContent === 'Ir a mis cursos',
+    );
+    expect(volver.getAttribute('href')).toBe('/instructor/cursos');
+  });
+
+  it('un error inesperado al cargar el curso se muestra con reintento', async () => {
     obtenerMiCurso.mockRejectedValueOnce(
-      errorDeApi(403, { code: 'PROHIBIDO', message: 'No es tu curso' }),
+      errorDeApi(500, { code: 'ERROR_INTERNO', message: 'Algo falló' }),
     );
     await montar('/instructor/cursos/7/lecciones/21');
 
-    expect(alerta()).toContain('No es tu curso');
+    expect(alerta()).toContain('Algo falló');
     obtenerMiCurso.mockResolvedValue(cursoCon([leccionDeContenido()]));
     await pulsar(boton('Reintentar'));
     expect(campo('titulo').value).toBe('Qué es React');

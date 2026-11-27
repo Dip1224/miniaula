@@ -247,17 +247,34 @@ describe('EditorCurso: editar', () => {
     expect(campo('descripcion').value).toBe('');
   });
 
-  it('un error al cargar se muestra con el mensaje de la API y un enlace a mis cursos', async () => {
-    obtenerMiCurso.mockRejectedValue(
-      errorDeApi(404, { code: 'NO_ENCONTRADO', message: 'Curso no encontrado' }),
+  it.each([
+    [403, 'SIN_PERMISO', 'Sin permiso', 'Este curso es de otro instructor'],
+    [404, 'NO_ENCONTRADO', 'Curso no encontrado', 'El curso no existe'],
+  ])('un %i al cargar ofrece volver a mis cursos, sin Reintentar', async (...caso) => {
+    const [status, code, titulo, texto] = caso;
+    obtenerMiCurso.mockRejectedValue(errorDeApi(status, { code, message: 'Error' }));
+    await montar('/instructor/cursos/7');
+
+    expect(contenedor.querySelector('h1').textContent).toBe(titulo);
+    expect(contenedor.textContent).toContain(texto);
+    expect(boton('Reintentar')).toBeUndefined();
+    const volver = [...contenedor.querySelectorAll('a')].find(
+      (a) => a.textContent === 'Ir a mis cursos',
+    );
+    expect(volver.getAttribute('href')).toBe('/instructor/cursos');
+  });
+
+  it('un error inesperado al cargar se muestra y Reintentar vuelve a pedir', async () => {
+    obtenerMiCurso.mockRejectedValueOnce(
+      errorDeApi(500, { code: 'ERROR_INTERNO', message: 'Algo falló' }),
     );
     await montar('/instructor/cursos/7');
 
-    expect(alerta()).toContain('Curso no encontrado');
-    const volver = [...contenedor.querySelectorAll('a')].find(
-      (a) => a.getAttribute('href') === '/instructor/cursos',
-    );
-    expect(volver).toBeDefined();
+    expect(contenedor.querySelector('h1').textContent).toBe('Editar curso');
+    expect(alerta()).toContain('Algo falló');
+    obtenerMiCurso.mockResolvedValue(cursoDetalle());
+    await pulsar(boton('Reintentar'));
+    expect(campo('titulo').value).toBe('React desde cero');
   });
 
   it.each(['abc', '0', '2147483648'])('un id inválido (%s) no llama a la API', async (id) => {

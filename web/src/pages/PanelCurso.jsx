@@ -79,7 +79,7 @@ function Indicadores({ resumen }) {
   );
 }
 
-function DondeSeDetienen({ leccion }) {
+function DondeSeDetienen({ leccion, inscritos }) {
   return (
     <Seccion id="panel-detienen" titulo="Dónde se detienen">
       {leccion ? (
@@ -90,7 +90,9 @@ function DondeSeDetienen({ leccion }) {
           — ahí se detienen {estudiantes(leccion.estudiantes)}.
         </p>
       ) : (
-        <p className="text-slate-600">{SIN_DETENIDOS}</p>
+        <p className="text-slate-600">
+          {inscritos === 0 ? 'Sin inscritos todavía.' : SIN_DETENIDOS}
+        </p>
       )}
     </Seccion>
   );
@@ -105,35 +107,29 @@ function GraficoLecciones({ lecciones }) {
       {lecciones.length === 0 ? (
         <p className="text-slate-600">El curso todavía no tiene lecciones.</p>
       ) : (
-        <>
-          {maximo === 0 && <p className="mb-3 text-slate-600">{SIN_DETENIDOS}</p>}
-          <ol className="flex flex-col gap-3">
-            {lecciones.map((leccion) => {
-              const ancho = maximo > 0 ? (leccion.estudiantes / maximo) * 100 : 0;
-              return (
-                <li key={leccion.id}>
-                  <div className="flex flex-wrap items-baseline justify-between gap-x-3 text-sm">
-                    <span className="min-w-0 break-words text-slate-900">
-                      {leccion.orden}. {leccion.titulo}
-                    </span>
-                    <span className="text-slate-600 tabular-nums">
-                      {estudiantes(leccion.estudiantes)}
-                    </span>
-                  </div>
-                  <div
-                    aria-hidden="true"
-                    className="mt-1 h-3 w-full overflow-hidden rounded-full bg-slate-200"
-                  >
-                    <div
-                      className="h-full rounded-full bg-blue-600"
-                      style={{ width: `${ancho}%` }}
-                    />
-                  </div>
-                </li>
-              );
-            })}
-          </ol>
-        </>
+        <ol className="flex flex-col gap-3">
+          {lecciones.map((leccion) => {
+            const ancho = maximo > 0 ? (leccion.estudiantes / maximo) * 100 : 0;
+            return (
+              <li key={leccion.id}>
+                <div className="flex flex-wrap items-baseline justify-between gap-x-3 text-sm">
+                  <span className="min-w-0 break-words text-slate-900">
+                    {leccion.orden}. {leccion.titulo}
+                  </span>
+                  <span className="text-slate-600 tabular-nums">
+                    {estudiantes(leccion.estudiantes)}
+                  </span>
+                </div>
+                <div
+                  aria-hidden="true"
+                  className="mt-1 h-3 w-full overflow-hidden rounded-full bg-slate-200"
+                >
+                  <div className="h-full rounded-full bg-blue-600" style={{ width: `${ancho}%` }} />
+                </div>
+              </li>
+            );
+          })}
+        </ol>
       )}
     </Seccion>
   );
@@ -214,7 +210,10 @@ function Panel({ id }) {
           <>
             <p className="-mt-4 text-lg break-words text-slate-700">{datos.curso.titulo}</p>
             <Indicadores resumen={datos.resumen} />
-            <DondeSeDetienen leccion={datos.resumen.leccionDondeSeDetienen} />
+            <DondeSeDetienen
+              leccion={datos.resumen.leccionDondeSeDetienen}
+              inscritos={datos.resumen.inscritos}
+            />
             <GraficoLecciones lecciones={datos.resumen.lecciones} />
             <TablaCuestionarios cuestionarios={datos.resumen.cuestionarios} />
           </>
