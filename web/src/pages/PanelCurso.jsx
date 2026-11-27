@@ -1,7 +1,7 @@
-import { Link, useParams } from 'react-router';
+import { useParams } from 'react-router';
+import { CursoInaccesible } from '../components/CursoInaccesible.jsx';
 import { EstadoRemoto } from '../components/EstadoRemoto.jsx';
 import { PaginaEditor } from '../components/PaginaEditor.jsx';
-import { ENLACE } from '../formularios/atributos.js';
 import { useFetch } from '../hooks/useFetch.js';
 import { obtenerMiCurso } from '../services/cursosInstructor.js';
 import { obtenerResumen } from '../services/panel.js';
@@ -13,6 +13,10 @@ const SIN_DATO = '—';
 const SIN_DETENIDOS = 'Ningún estudiante está detenido en una lección.';
 const CAJA = 'rounded-lg border border-slate-200 p-4';
 const SUBTITULO = 'text-lg font-semibold text-slate-900';
+// En pantallas angostas la tabla usa menos separación para que quepan sus cuatro columnas.
+const CELDA_PRIMERA = 'py-2 pr-1.5 sm:pr-3';
+const CELDA_MEDIA = 'px-1.5 py-2 text-right sm:px-3';
+const CELDA_ULTIMA = 'py-2 pl-1.5 text-right sm:pl-3';
 
 // Un promedio nulo (nadie inscrito o nadie rindió) se muestra como "—", nunca como 0.
 function valorONada(valor, sufijo = '') {
@@ -31,19 +35,6 @@ function Pagina({ cursoId, children }) {
       textoVolver="← Volver al curso"
     >
       {children}
-    </PaginaEditor>
-  );
-}
-
-function Mensaje({ titulo, children }) {
-  return (
-    <PaginaEditor titulo={titulo} volverA="/instructor/cursos" textoVolver="← Volver a mis cursos">
-      <p className="text-slate-600">
-        {children}{' '}
-        <Link to="/instructor/cursos" className={ENLACE}>
-          Ir a mis cursos
-        </Link>
-      </p>
     </PaginaEditor>
   );
 }
@@ -143,18 +134,18 @@ function TablaCuestionarios({ cuestionarios }) {
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <thead className="text-slate-600">
+            <thead className="text-xs text-slate-600 sm:text-sm">
               <tr>
-                <th scope="col" className="py-2 pr-3 font-medium">
+                <th scope="col" className={`${CELDA_PRIMERA} font-medium`}>
                   Cuestionario
                 </th>
-                <th scope="col" className="px-3 py-2 text-right font-medium">
+                <th scope="col" className={`${CELDA_MEDIA} font-medium`}>
                   Rendidos
                 </th>
-                <th scope="col" className="px-3 py-2 text-right font-medium">
+                <th scope="col" className={`${CELDA_MEDIA} font-medium`}>
                   Aprobados
                 </th>
-                <th scope="col" className="py-2 pl-3 text-right font-medium">
+                <th scope="col" className={`${CELDA_ULTIMA} font-medium`}>
                   Nota promedio
                 </th>
               </tr>
@@ -162,12 +153,12 @@ function TablaCuestionarios({ cuestionarios }) {
             <tbody className="divide-y divide-slate-200 text-slate-900">
               {cuestionarios.map((cuestionario) => (
                 <tr key={cuestionario.id}>
-                  <th scope="row" className="py-2 pr-3 font-normal break-words">
+                  <th scope="row" className={`${CELDA_PRIMERA} font-normal break-words`}>
                     {cuestionario.titulo}
                   </th>
-                  <td className="px-3 py-2 text-right tabular-nums">{cuestionario.rendidos}</td>
-                  <td className="px-3 py-2 text-right tabular-nums">{cuestionario.aprobados}</td>
-                  <td className="py-2 pl-3 text-right tabular-nums">
+                  <td className={`${CELDA_MEDIA} tabular-nums`}>{cuestionario.rendidos}</td>
+                  <td className={`${CELDA_MEDIA} tabular-nums`}>{cuestionario.aprobados}</td>
+                  <td className={`${CELDA_ULTIMA} tabular-nums`}>
                     {valorONada(cuestionario.notaPromedio)}
                   </td>
                 </tr>
@@ -190,17 +181,8 @@ function Panel({ id }) {
   const { datos, error, cargando, recargar } = useFetch(() => cargarPanel(id), [id]);
   const estado = error?.response?.status;
 
-  if (estado === 403) {
-    return (
-      <Mensaje titulo="Sin permiso">
-        Este curso es de otro instructor: no puedes ver su panel.
-      </Mensaje>
-    );
-  }
-  if (estado === 404) {
-    return (
-      <Mensaje titulo="Curso no encontrado">El curso no existe o ya no está disponible.</Mensaje>
-    );
+  if (estado === 403 || estado === 404) {
+    return <CursoInaccesible estado={estado} accion="ver su panel" />;
   }
 
   return (

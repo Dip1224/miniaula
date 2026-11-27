@@ -3,6 +3,7 @@ import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { RouterProvider, createMemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { BOTON_SECUNDARIO } from '../components/estilos.js';
 import { pulsar } from '../pruebas/dom.js';
 import { obtenerMiCurso } from '../services/cursosInstructor.js';
 import { obtenerResumen } from '../services/panel.js';
@@ -320,8 +321,9 @@ describe('PanelCurso', () => {
     await montar();
 
     expect(titulo()).toBe('Sin permiso');
-    expect(contenedor.textContent).toContain('otro instructor');
+    expect(contenedor.textContent).toContain('otro instructor: no puedes ver su panel.');
     expect(enlace('Ir a mis cursos').getAttribute('href')).toBe('/instructor/cursos');
+    expect(enlace('Ir a mis cursos').className).toBe(BOTON_SECUNDARIO);
     expect(boton('Reintentar')).toBeUndefined();
     expect(contenedor.querySelector('dl')).toBeNull();
   });
@@ -333,6 +335,7 @@ describe('PanelCurso', () => {
 
     expect(titulo()).toBe('Curso no encontrado');
     expect(enlace('Ir a mis cursos').getAttribute('href')).toBe('/instructor/cursos');
+    expect(enlace('Ir a mis cursos').className).toBe(BOTON_SECUNDARIO);
     expect(boton('Reintentar')).toBeUndefined();
   });
 
