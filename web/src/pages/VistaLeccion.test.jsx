@@ -269,6 +269,7 @@ describe('Vista de lección', () => {
       expect(leccion().textContent).toContain('Completada');
       expect(siguiente().getAttribute('href')).toBe('/cursos/7/lecciones/33');
       expect(siguiente().textContent).toContain('Repaso');
+      expect(siguiente().className).toContain('wrap-anywhere');
       expect(contenedor.querySelector('[role="progressbar"]').getAttribute('aria-valuenow')).toBe(
         '67',
       );
@@ -413,6 +414,7 @@ describe('Vista de lección', () => {
       await esperar();
 
       expect(siguiente().getAttribute('href')).toBe('/cursos/7/lecciones/34');
+      expect(siguiente().className).toContain('wrap-anywhere');
       expect(itemsTemario()[3].querySelector('a')).not.toBeNull();
     });
 

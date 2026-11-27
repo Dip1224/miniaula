@@ -3,11 +3,11 @@ import { Link, useParams } from 'react-router';
 import { BOTON_NEUTRO, BOTON_PELIGRO } from '../components/botonesPregunta.js';
 import { AvisoFormulario } from '../components/CampoFormulario.jsx';
 import { EstadoRemoto } from '../components/EstadoRemoto.jsx';
+import { BOTON_SECUNDARIO } from '../components/estilos.js';
 import { FormularioNotaMinima } from '../components/FormularioNotaMinima.jsx';
 import { FormularioPregunta } from '../components/FormularioPregunta.jsx';
 import { InsigniaEstado } from '../components/InsigniaEstado.jsx';
 import { PaginaEditor } from '../components/PaginaEditor.jsx';
-import { ENLACE } from '../formularios/atributos.js';
 import { interpretarErrorDeApi } from '../formularios/erroresDeApi.js';
 import { useFetch } from '../hooks/useFetch.js';
 import { obtenerMiCurso } from '../services/cursosInstructor.js';
@@ -292,12 +292,16 @@ function Preguntas({ cursoId, id }) {
   }
   if (estado === 404) {
     return (
-      <Mensaje titulo="Lección no encontrada">
-        La lección o el curso no existen o ya no están disponibles.{' '}
-        <Link to="/instructor/cursos" className={ENLACE}>
-          Ir a mis cursos
-        </Link>
-      </Mensaje>
+      <Pagina titulo="Lección no encontrada">
+        <p className="text-slate-600">
+          La lección o el curso no existen o ya no están disponibles.
+        </p>
+        <div>
+          <Link to="/instructor/cursos" className={BOTON_SECUNDARIO}>
+            Ir a mis cursos
+          </Link>
+        </div>
+      </Pagina>
     );
   }
 

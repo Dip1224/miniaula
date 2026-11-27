@@ -303,6 +303,10 @@ describe('PanelCurso', () => {
         ['Primer cuestionario', '3', '2', '60'],
         ['Cuestionario final', '0', '0', '—'],
       ]);
+      // Un título sin espacios se parte en vez de dejar la tabla con scroll.
+      expect(seccion('Cuestionarios').querySelector('tbody th').className).toContain(
+        'wrap-anywhere',
+      );
     });
 
     it('sin cuestionarios muestra un texto claro', async () => {

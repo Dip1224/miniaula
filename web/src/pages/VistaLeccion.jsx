@@ -20,6 +20,8 @@ const CAJA = 'rounded-lg border px-4 py-3 text-sm break-words';
 const CAJA_ERROR = `${CAJA} border-red-200 bg-red-50 text-red-800`;
 const CAJA_OK = `${CAJA} border-emerald-200 bg-emerald-50 text-emerald-800`;
 const TITULO = 'min-w-0 text-2xl font-bold break-words text-slate-900 sm:text-3xl';
+// Botón que lleva a otra lección: un título sin espacios se parte en vez de ensanchar la página.
+const BOTON_LECCION = `py-2 wrap-anywhere ${BOTON_PRIMARIO}`;
 
 function codigoDe(error) {
   return error?.response?.data?.error?.code;
@@ -123,7 +125,7 @@ function LeccionContenido({ leccion, progreso, alCompletar }) {
           </p>
         )}
         {siguiente && (
-          <Link to={rutaLeccion(progreso.cursoId, siguiente.id)} className={BOTON_PRIMARIO}>
+          <Link to={rutaLeccion(progreso.cursoId, siguiente.id)} className={BOTON_LECCION}>
             Siguiente lección: {siguiente.titulo}
           </Link>
         )}
@@ -168,7 +170,7 @@ function LeccionCuestionario({ leccion, progreso, alRendir }) {
         />
       </div>
       {siguiente && (
-        <Link to={rutaLeccion(progreso.cursoId, siguiente.id)} className={`mt-6 ${BOTON_PRIMARIO}`}>
+        <Link to={rutaLeccion(progreso.cursoId, siguiente.id)} className={`mt-6 ${BOTON_LECCION}`}>
           Siguiente lección: {siguiente.titulo}
         </Link>
       )}
@@ -185,10 +187,7 @@ function LeccionBloqueada({ error, progreso }) {
         {interpretarErrorDeApi(error).general}
       </p>
       {disponible && (
-        <Link
-          to={rutaLeccion(progreso.cursoId, disponible.id)}
-          className={`mt-6 py-2 wrap-anywhere ${BOTON_PRIMARIO}`}
-        >
+        <Link to={rutaLeccion(progreso.cursoId, disponible.id)} className={`mt-6 ${BOTON_LECCION}`}>
           Ir a «{disponible.titulo}»
         </Link>
       )}

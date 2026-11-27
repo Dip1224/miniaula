@@ -14,9 +14,9 @@ const SIN_DETENIDOS = 'Ningún estudiante está detenido en una lección.';
 const CAJA = 'rounded-lg border border-slate-200 p-4';
 const SUBTITULO = 'text-lg font-semibold text-slate-900';
 // En pantallas angostas la tabla usa menos separación para que quepan sus cuatro columnas.
-const CELDA_PRIMERA = 'py-2 pr-1.5 sm:pr-3';
-const CELDA_MEDIA = 'px-1.5 py-2 text-right sm:px-3';
-const CELDA_ULTIMA = 'py-2 pl-1.5 text-right sm:pl-3';
+const CELDA_PRIMERA = 'py-2 pr-1 sm:pr-3';
+const CELDA_MEDIA = 'px-1 py-2 text-right sm:px-3';
+const CELDA_ULTIMA = 'py-2 pl-1 text-right sm:pl-3';
 
 // Un promedio nulo (nadie inscrito o nadie rindió) se muestra como "—", nunca como 0.
 function valorONada(valor, sufijo = '') {
@@ -153,7 +153,7 @@ function TablaCuestionarios({ cuestionarios }) {
             <tbody className="divide-y divide-slate-200 text-slate-900">
               {cuestionarios.map((cuestionario) => (
                 <tr key={cuestionario.id}>
-                  <th scope="row" className={`${CELDA_PRIMERA} font-normal break-words`}>
+                  <th scope="row" className={`${CELDA_PRIMERA} font-normal wrap-anywhere`}>
                     {cuestionario.titulo}
                   </th>
                   <td className={`${CELDA_MEDIA} tabular-nums`}>{cuestionario.rendidos}</td>
