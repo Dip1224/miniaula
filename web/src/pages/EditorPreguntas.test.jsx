@@ -261,6 +261,19 @@ describe('EditorPreguntas: carga', () => {
 });
 
 describe('EditorPreguntas: crear', () => {
+  it('pulsar el área alrededor del radio marca esa opción como correcta', async () => {
+    cargar();
+    await montar();
+    await pulsar(boton('Agregar pregunta'));
+
+    const area = radio(2).closest('label');
+    expect(area).not.toBeNull();
+    await pulsar(area);
+
+    expect(radio(2).checked).toBe(true);
+    expect(radio(1).checked).toBe(false);
+  });
+
   it('manda enunciado, opciones recortadas y la correcta, y agrega la pregunta a la lista', async () => {
     cargar();
     crearPregunta.mockResolvedValue({
