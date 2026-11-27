@@ -10,7 +10,7 @@ const ETIQUETA_ESTADO = {
 const COLOR_ESTADO = {
   completada: 'text-emerald-700',
   disponible: 'text-blue-700',
-  bloqueada: 'text-slate-500',
+  bloqueada: 'text-slate-600',
 };
 
 function Candado() {

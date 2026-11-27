@@ -25,7 +25,7 @@ export function Navbar() {
     <header className="border-b border-slate-200 bg-white">
       <nav
         aria-label="Principal"
-        className="mx-auto flex w-full max-w-3xl items-center justify-between gap-2 px-4"
+        className="mx-auto flex w-full max-w-3xl flex-wrap items-center justify-between gap-x-2 px-4"
       >
         <Link
           to="/"
@@ -33,7 +33,7 @@ export function Navbar() {
         >
           MiniAula
         </Link>
-        <div className="flex flex-wrap items-center justify-end gap-x-1">
+        <div className="-mx-2 flex w-full flex-wrap items-center gap-x-1 pb-1 sm:mx-0 sm:w-auto sm:justify-end sm:pb-0">
           {usuario && (
             <span className="hidden max-w-48 truncate px-2 text-sm text-slate-600 md:inline">
               {usuario.nombre}
