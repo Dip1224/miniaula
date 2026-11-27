@@ -187,7 +187,7 @@ function LeccionBloqueada({ error, progreso }) {
       {disponible && (
         <Link
           to={rutaLeccion(progreso.cursoId, disponible.id)}
-          className={`mt-6 ${BOTON_PRIMARIO}`}
+          className={`mt-6 py-2 wrap-anywhere ${BOTON_PRIMARIO}`}
         >
           Ir a «{disponible.titulo}»
         </Link>

@@ -456,6 +456,8 @@ describe('Vista de lección', () => {
       const ir = leccion().querySelector('a');
       expect(ir.getAttribute('href')).toBe('/cursos/7/lecciones/32');
       expect(ir.textContent).toContain('Componentes');
+      // Un título sin espacios se parte en vez de ensanchar la página.
+      expect(ir.className).toContain('wrap-anywhere');
       expect(itemsTemario()).toHaveLength(3);
       expect(boton('Reintentar')).toBeUndefined();
     });
