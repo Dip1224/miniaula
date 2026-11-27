@@ -101,14 +101,17 @@ export function FormularioPregunta({ pregunta, alEnviar, alCancelar }) {
           return (
             <div key={campo.id} className="flex flex-col gap-1">
               <div className="flex items-center gap-2">
-                <input
-                  type="radio"
-                  name={ID_CORRECTA}
-                  checked={indiceCorrecto === indice}
-                  onChange={() => marcar(indice)}
-                  aria-label={`Marcar la opción ${indice + 1} como correcta`}
-                  className="size-5 shrink-0 accent-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
-                />
+                {/* El radio mide 20 px; el `label` amplía a 44 px el área que lo marca. */}
+                <label className="flex size-11 shrink-0 cursor-pointer items-center justify-center">
+                  <input
+                    type="radio"
+                    name={ID_CORRECTA}
+                    checked={indiceCorrecto === indice}
+                    onChange={() => marcar(indice)}
+                    aria-label={`Marcar la opción ${indice + 1} como correcta`}
+                    className="size-5 accent-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
+                  />
+                </label>
                 <label htmlFor={id} className="sr-only">
                   Opción {indice + 1}
                 </label>

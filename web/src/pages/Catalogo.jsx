@@ -96,7 +96,8 @@ function FiltroCategorias({ actual, alElegir }) {
 
 function TarjetaCurso({ curso }) {
   return (
-    <li className="flex flex-col rounded-lg border border-slate-200 p-4">
+    // Sin `min-w-0` una palabra larga sin espacios ensancha la columna de la cuadrícula.
+    <li className="flex min-w-0 flex-col rounded-lg border border-slate-200 p-4">
       <h2 className="text-base font-semibold break-words text-slate-900">{curso.titulo}</h2>
       <p className="mt-1 text-sm text-slate-600">
         {etiqueta(ETIQUETAS_CATEGORIA, curso.categoria)} · {etiqueta(ETIQUETAS_NIVEL, curso.nivel)}

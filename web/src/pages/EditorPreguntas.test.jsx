@@ -3,6 +3,7 @@ import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { RouterProvider, createMemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { BOTON_SECUNDARIO } from '../components/estilos.js';
 import { escribir, esperar, pulsar } from '../pruebas/dom.js';
 import { obtenerMiCurso } from '../services/cursosInstructor.js';
 import { actualizarLeccion, obtenerMiLeccion } from '../services/lecciones.js';
@@ -223,7 +224,11 @@ describe('EditorPreguntas: carga', () => {
     await montar();
 
     expect(contenedor.querySelector('h1').textContent).toBe('Lección no encontrada');
-    expect(contenedor.querySelector('a[href="/instructor/cursos"]')).not.toBeNull();
+    const salida = [...contenedor.querySelectorAll('a')].find(
+      (a) => a.textContent === 'Ir a mis cursos',
+    );
+    expect(salida.getAttribute('href')).toBe('/instructor/cursos');
+    expect(salida.className).toBe(BOTON_SECUNDARIO);
   });
 
   it('una lección que no es del curso se trata como no encontrada', async () => {
@@ -261,6 +266,19 @@ describe('EditorPreguntas: carga', () => {
 });
 
 describe('EditorPreguntas: crear', () => {
+  it('pulsar el área alrededor del radio marca esa opción como correcta', async () => {
+    cargar();
+    await montar();
+    await pulsar(boton('Agregar pregunta'));
+
+    const area = radio(2).closest('label');
+    expect(area).not.toBeNull();
+    await pulsar(area);
+
+    expect(radio(2).checked).toBe(true);
+    expect(radio(1).checked).toBe(false);
+  });
+
   it('manda enunciado, opciones recortadas y la correcta, y agrega la pregunta a la lista', async () => {
     cargar();
     crearPregunta.mockResolvedValue({

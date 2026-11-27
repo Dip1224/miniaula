@@ -125,6 +125,13 @@ describe('Catálogo', () => {
     expect(items[1].textContent).toContain('1 lección');
   });
 
+  it('la tarjeta puede encogerse aunque la descripción tenga una palabra muy larga', async () => {
+    listarCursos.mockResolvedValue(paginaDe([cursoDePrueba({ descripcion: 'a'.repeat(210) })]));
+    await montar();
+
+    expect(contenedor.querySelector('li').classList).toContain('min-w-0');
+  });
+
   it('ofrece "Todas" y las cinco categorías, con "Todas" activa al principio', async () => {
     listarCursos.mockResolvedValue(paginaDe([]));
     await montar();
