@@ -192,9 +192,16 @@ function Detalle({ id, usuario }) {
       {error?.response?.status === 404 ? (
         <CursoNoEncontrado />
       ) : (
-        <EstadoRemoto cargando={cargando} error={error} alReintentar={recargar}>
-          {datos && <Curso curso={datos} usuario={usuario} />}
-        </EstadoRemoto>
+        <>
+          {(cargando || error) && (
+            <h1 className="mb-6 text-2xl font-bold text-slate-900 sm:text-3xl">
+              Detalle del curso
+            </h1>
+          )}
+          <EstadoRemoto cargando={cargando} error={error} alReintentar={recargar}>
+            {datos && <Curso curso={datos} usuario={usuario} />}
+          </EstadoRemoto>
+        </>
       )}
     </main>
   );

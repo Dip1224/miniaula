@@ -110,6 +110,10 @@ const enlaces = () => [...contenedor.querySelectorAll('a')];
 const leccion = () => contenedor.querySelector('article');
 const itemsTemario = () => [...contenedor.querySelectorAll('nav ol > li')];
 const alerta = () => contenedor.querySelector('[role="alert"]')?.textContent ?? null;
+const textos = (selector) => [...contenedor.querySelectorAll(selector)].map((e) => e.textContent);
+const titulos = () => textos('h1');
+const cargas = () => textos('[role="status"]');
+const alertas = () => textos('[role="alert"]');
 const siguiente = () =>
   [...(leccion()?.querySelectorAll('a') ?? [])].find((a) =>
     a.textContent.startsWith('Siguiente lección'),
@@ -135,12 +139,13 @@ afterEach(() => {
 });
 
 describe('Vista de lección', () => {
-  it('mientras carga muestra el aviso de carga', async () => {
+  it('mientras carga muestra el título y un solo aviso de carga', async () => {
     obtenerLeccion.mockReturnValue(new Promise(() => {}));
     obtenerProgreso.mockReturnValue(new Promise(() => {}));
     await montar();
 
-    expect(contenedor.querySelector('[role="status"]').textContent).toContain('Cargando');
+    expect(titulos()).toEqual(['Lección']);
+    expect(cargas()).toEqual(['Cargando…']);
     expect(leccion()).toBeNull();
   });
 
@@ -487,6 +492,81 @@ describe('Vista de lección', () => {
 
       expect(obtenerLeccion).toHaveBeenCalledTimes(2);
       expect(contenedor.querySelector('h1').textContent).toBe('Componentes');
+    });
+
+    it('si fallan las dos peticiones muestra un solo error y Reintentar vuelve a pedir ambas', async () => {
+      obtenerLeccion.mockRejectedValueOnce(falla(500, 'ERROR_INTERNO', 'Algo falló'));
+      obtenerProgreso.mockRejectedValueOnce(falla(500, 'ERROR_INTERNO', 'Algo falló'));
+      await montar();
+
+      expect(titulos()).toEqual(['Lección']);
+      expect(alertas()).toEqual(['Algo fallóReintentar']);
+
+      await pulsar(boton('Reintentar'));
+
+      expect(obtenerLeccion).toHaveBeenCalledTimes(2);
+      expect(obtenerProgreso).toHaveBeenCalledTimes(2);
+      expect(titulos()).toEqual(['Componentes']);
+      expect(itemsTemario()).toHaveLength(3);
+      expect(alertas()).toEqual([]);
+    });
+
+    it('si la lección falla y el progreso sigue cargando, muestra un solo aviso de carga', async () => {
+      obtenerLeccion.mockRejectedValue(falla(500, 'ERROR_INTERNO', 'Algo falló'));
+      obtenerProgreso.mockReturnValue(new Promise(() => {}));
+      await montar();
+
+      expect(titulos()).toEqual(['Lección']);
+      expect(cargas()).toEqual(['Cargando…']);
+      expect(alertas()).toEqual([]);
+    });
+
+    it('si solo falla la lección, conserva el título y el temario', async () => {
+      obtenerLeccion.mockRejectedValue(falla(500, 'ERROR_INTERNO', 'Algo falló'));
+      await montar();
+
+      expect(titulos()).toEqual(['Lección']);
+      expect(alertas()).toEqual(['Algo fallóReintentar']);
+      expect(itemsTemario()).toHaveLength(3);
+    });
+
+    it('si solo falla el progreso, la lección se ve y Reintentar vuelve a pedir el temario', async () => {
+      obtenerProgreso.mockRejectedValueOnce(falla(500, 'ERROR_INTERNO', 'Algo falló'));
+      await montar();
+
+      expect(titulos()).toEqual(['Componentes']);
+      expect(alertas()).toEqual(['Algo fallóReintentar']);
+
+      await pulsar(boton('Reintentar'));
+
+      expect(obtenerLeccion).toHaveBeenCalledTimes(1);
+      expect(itemsTemario()).toHaveLength(3);
+    });
+
+    it('si falla la recarga de las dos tras completar, muestra un solo error', async () => {
+      completarLeccion.mockResolvedValue({ cursoCompletado: false });
+      await montar();
+      obtenerLeccion.mockRejectedValue(falla(500, 'ERROR_INTERNO', 'Algo falló'));
+      obtenerProgreso.mockRejectedValue(falla(500, 'ERROR_INTERNO', 'Algo falló'));
+
+      await pulsar(boton('Marcar como completada'));
+
+      expect(titulos()).toEqual(['Lección']);
+      expect(alertas()).toEqual(['Algo fallóReintentar']);
+    });
+
+    it('una lección bloqueada se muestra aunque falle el progreso', async () => {
+      obtenerLeccion.mockRejectedValue(
+        falla(403, 'LECCION_BLOQUEADA', 'Completa «Componentes» para abrir esta lección'),
+      );
+      obtenerProgreso.mockRejectedValue(falla(500, 'ERROR_INTERNO', 'Algo falló'));
+      await montar('/cursos/7/lecciones/33');
+
+      expect(titulos()).toEqual(['Lección bloqueada']);
+      expect(alertas()).toEqual([
+        'Completa «Componentes» para abrir esta lección',
+        'Algo fallóReintentar',
+      ]);
     });
   });
 

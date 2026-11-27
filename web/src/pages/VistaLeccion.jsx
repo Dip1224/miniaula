@@ -25,6 +25,18 @@ function codigoDe(error) {
   return error?.response?.data?.error?.code;
 }
 
+function estaBloqueada(error) {
+  return codigoDe(error) === 'LECCION_BLOQUEADA';
+}
+
+function noExiste(error) {
+  return error?.response?.status === 404;
+}
+
+function tienePantallaPropia(error) {
+  return estaBloqueada(error) || noExiste(error);
+}
+
 function rutaLeccion(cursoId, id) {
   return `/cursos/${cursoId}/lecciones/${id}`;
 }
@@ -196,12 +208,27 @@ function SinSalida({ titulo, texto, ruta, accion }) {
   );
 }
 
+// Al recargar se sigue mostrando lo que ya estaba, sin volver a "Cargando…".
+function primeraCarga({ cargando, datos }) {
+  return cargando && !datos;
+}
+
+// Carga o error: la pantalla conserva un título mientras no puede mostrar la lección.
+function LeccionPendiente({ cargando, error, alReintentar }) {
+  return (
+    <>
+      <h1 className={`mb-6 ${TITULO}`}>Lección</h1>
+      <EstadoRemoto cargando={cargando} error={error} alReintentar={alReintentar} />
+    </>
+  );
+}
+
 function CuerpoLeccion({ leccion, progreso, alCompletar }) {
-  const { datos, error, cargando, recargar } = leccion;
-  if (codigoDe(error) === 'LECCION_BLOQUEADA') {
+  const { datos, error, recargar } = leccion;
+  if (estaBloqueada(error)) {
     return <LeccionBloqueada error={error} progreso={progreso.datos} />;
   }
-  if (error?.response?.status === 404) {
+  if (noExiste(error)) {
     return (
       <SinSalida
         titulo="Lección no encontrada"
@@ -211,16 +238,20 @@ function CuerpoLeccion({ leccion, progreso, alCompletar }) {
       />
     );
   }
-  // Al recargar se sigue mostrando la lección que ya estaba, sin volver a "Cargando…".
+  if (error || primeraCarga(leccion)) {
+    return (
+      <LeccionPendiente cargando={primeraCarga(leccion)} error={error} alReintentar={recargar} />
+    );
+  }
   return (
-    <EstadoRemoto cargando={cargando && !datos} error={error} alReintentar={recargar}>
+    <>
       {datos?.tipo === 'cuestionario' && (
         <LeccionCuestionario leccion={datos} progreso={progreso.datos} alRendir={alCompletar} />
       )}
       {datos?.tipo === 'contenido' && (
         <LeccionContenido leccion={datos} progreso={progreso.datos} alCompletar={alCompletar} />
       )}
-    </EstadoRemoto>
+    </>
   );
 }
 
@@ -245,30 +276,44 @@ function Leccion({ cursoId, id }) {
     );
   }
 
-  // Después de completar o de rendir: el temario y la lección cambian.
-  function alCompletar() {
+  // Después de completar o de rendir cambian el temario y la lección.
+  function recargarTodo() {
     progreso.recargar();
     leccion.recargar();
   }
 
+  // Si ninguna de las dos peticiones tiene algo que mostrar, hay un solo aviso de carga o error.
+  // La lección bloqueada o inexistente tiene su propia pantalla y no entra aquí.
+  const sinNadaQueMostrar =
+    !tienePantallaPropia(leccion.error) &&
+    [leccion, progreso].every((pedido) => pedido.error || primeraCarga(pedido));
+
   return (
     <main className="mx-auto w-full max-w-5xl px-4 py-10">
-      <div className="grid gap-8 lg:grid-cols-3">
-        <section className="min-w-0 lg:col-span-2">
-          <CuerpoLeccion leccion={leccion} progreso={progreso} alCompletar={alCompletar} />
-        </section>
-        <aside className="min-w-0 lg:order-first">
-          <EstadoRemoto
-            cargando={progreso.cargando && !progreso.datos}
-            error={progreso.error}
-            alReintentar={progreso.recargar}
-          >
-            {progreso.datos && (
-              <TemarioProgreso progreso={progreso.datos} leccionActualId={Number(id)} />
-            )}
-          </EstadoRemoto>
-        </aside>
-      </div>
+      {sinNadaQueMostrar ? (
+        <LeccionPendiente
+          cargando={primeraCarga(leccion) || primeraCarga(progreso)}
+          error={leccion.error ?? progreso.error}
+          alReintentar={recargarTodo}
+        />
+      ) : (
+        <div className="grid gap-8 lg:grid-cols-3">
+          <section className="min-w-0 lg:col-span-2">
+            <CuerpoLeccion leccion={leccion} progreso={progreso} alCompletar={recargarTodo} />
+          </section>
+          <aside className="min-w-0 lg:order-first">
+            <EstadoRemoto
+              cargando={primeraCarga(progreso)}
+              error={progreso.error}
+              alReintentar={progreso.recargar}
+            >
+              {progreso.datos && (
+                <TemarioProgreso progreso={progreso.datos} leccionActualId={Number(id)} />
+              )}
+            </EstadoRemoto>
+          </aside>
+        </div>
+      )}
     </main>
   );
 }
