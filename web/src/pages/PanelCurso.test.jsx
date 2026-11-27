@@ -186,9 +186,22 @@ describe('PanelCurso', () => {
     expect(indicador('Sin empezar')).toBe('0');
     expect(indicador('Progreso promedio')).toBe('—');
     expect(indicador('Nota promedio')).toBe('—');
-    expect(seccion('Dónde se detienen').textContent).toContain(
-      'Ningún estudiante está detenido en una lección',
+    expect(seccion('Dónde se detienen').textContent).toContain('Sin inscritos todavía.');
+    expect(contenedor.textContent).not.toContain('Ningún estudiante está detenido');
+  });
+
+  it('con inscritos y nadie detenido lo dice una sola vez', async () => {
+    cargar(
+      resumenDe({
+        leccionDondeSeDetienen: null,
+        lecciones: [{ id: 1, titulo: 'Qué es Node', orden: 1, estudiantes: 0 }],
+      }),
     );
+    await montar();
+
+    const veces = contenedor.textContent.split('Ningún estudiante está detenido').length - 1;
+    expect(veces).toBe(1);
+    expect(contenedor.textContent).not.toContain('Sin inscritos');
   });
 
   it('con inscritos pero sin nadie que haya rendido, la nota promedio es "—"', async () => {
@@ -253,16 +266,13 @@ describe('PanelCurso', () => {
       expect(filasDeLecciones().map(anchoDeBarra)).toEqual(['25%', '100%', '0%', '50%']);
     });
 
-    it('con todas en 0, las barras quedan vacías y un texto lo explica', async () => {
+    it('con todas en 0, las barras quedan vacías', async () => {
       cargar(resumenDe(SIN_INSCRITOS));
       await montar();
 
       const filas = filasDeLecciones();
       expect(filas).toHaveLength(2);
       expect(filas.map(anchoDeBarra)).toEqual(['0%', '0%']);
-      expect(seccion('Estudiantes detenidos por lección').textContent).toContain(
-        'Ningún estudiante está detenido en una lección',
-      );
     });
 
     it('un curso sin lecciones lo dice en vez de dibujar barras', async () => {
