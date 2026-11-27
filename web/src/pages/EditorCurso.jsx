@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { AccionesEstado } from '../components/AccionesEstado.jsx';
+import { CursoInaccesible } from '../components/CursoInaccesible.jsx';
 import { EstadoRemoto } from '../components/EstadoRemoto.jsx';
 import { FormularioCurso } from '../components/FormularioCurso.jsx';
 import { ListaLecciones } from '../components/ListaLecciones.jsx';
@@ -197,6 +198,11 @@ function DetalleCurso({ cursoInicial }) {
 
 function EditarCurso({ id }) {
   const { datos, error, cargando, recargar } = useFetch(() => obtenerMiCurso(id), [id]);
+  const estado = error?.response?.status;
+
+  if (estado === 403 || estado === 404) {
+    return <CursoInaccesible estado={estado} accion="editarlo" />;
+  }
 
   return (
     <Pagina titulo="Editar curso">

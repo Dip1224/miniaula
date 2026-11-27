@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { Link, useNavigate, useParams } from 'react-router';
 import { z } from 'zod';
+import { CursoInaccesible } from '../components/CursoInaccesible.jsx';
 import { EstadoRemoto } from '../components/EstadoRemoto.jsx';
 import { PaginaEditor } from '../components/PaginaEditor.jsx';
 import { aplicarErroresDeApi } from '../formularios/erroresDeApi.js';
@@ -296,7 +297,11 @@ function EditarLeccion({ cursoId, id }) {
   const navigate = useNavigate();
   const { datos, error, cargando, recargar } = useFetch(() => obtenerMiCurso(cursoId), [cursoId]);
   const leccion = datos?.lecciones?.find((candidata) => candidata.id === id);
+  const estado = error?.response?.status;
 
+  if (estado === 403 || estado === 404) {
+    return <CursoInaccesible estado={estado} accion="editar sus lecciones" />;
+  }
   if (!cargando && !error && datos && !leccion) return <LeccionNoEncontrada cursoId={cursoId} />;
 
   async function guardar(cambios) {
