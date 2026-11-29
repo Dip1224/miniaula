@@ -1,9 +1,21 @@
 // @vitest-environment jsdom
-import { act } from 'react';
+import { act, useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
-import { RouterProvider, createMemoryRouter } from 'react-router';
+import {
+  MemoryRouter,
+  Route,
+  RouterProvider,
+  Routes,
+  createMemoryRouter,
+  useLocation,
+} from 'react-router';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { Navbar } from '../components/Navbar.jsx';
+import { AuthProvider } from '../context/AuthContext.jsx';
 import { AuthContexto } from '../context/authContexto.js';
+import { sesionDePrueba } from '../pruebas/tokenDePrueba.js';
+import { notificarCierre } from '../services/eventosSesion.js';
+import { CLAVE_SESION } from '../services/sesionGuardada.js';
 import { RutaProtegida } from './RutaProtegida.jsx';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
@@ -40,7 +52,37 @@ function montar({ usuario, rutaInicial }) {
   return router;
 }
 
+function montarConSesion() {
+  localStorage.setItem(CLAVE_SESION, JSON.stringify(sesionDePrueba()));
+  const sonda = { ubicacion: null };
+  function Login() {
+    const ubicacion = useLocation();
+    useEffect(() => {
+      sonda.ubicacion = ubicacion;
+    });
+    return <p>Login</p>;
+  }
+  act(() => {
+    raiz.render(
+      <MemoryRouter initialEntries={['/mis-cursos']}>
+        <AuthProvider>
+          <Navbar />
+          <Routes>
+            <Route path="/" element={<p>Inicio</p>} />
+            <Route path="/login" element={<Login />} />
+            <Route element={<RutaProtegida />}>
+              <Route path="/mis-cursos" element={<Protegido />} />
+            </Route>
+          </Routes>
+        </AuthProvider>
+      </MemoryRouter>,
+    );
+  });
+  return sonda;
+}
+
 beforeEach(() => {
+  localStorage.clear();
   rendersProtegidos = [];
   contenedor = document.createElement('div');
   document.body.append(contenedor);
@@ -86,5 +128,29 @@ describe('RutaProtegida', () => {
 
     expect(router.state.location.pathname).toBe('/solo-instructor');
     expect(contenedor.textContent).toBe('Contenido protegido');
+  });
+
+  it('al cerrar sesión a mano va a login sin recordar la pantalla', () => {
+    const sonda = montarConSesion();
+    const salir = [...contenedor.querySelectorAll('button')].find(
+      (boton) => boton.textContent === 'Cerrar sesión',
+    );
+
+    act(() => salir.click());
+
+    expect(sonda.ubicacion.pathname).toBe('/login');
+    expect(sonda.ubicacion.state?.desde).toBeUndefined();
+  });
+
+  it('al vencer la sesión va a login y guarda de dónde venía', () => {
+    const sonda = montarConSesion();
+
+    act(() => notificarCierre());
+
+    expect(sonda.ubicacion.pathname).toBe('/login');
+    expect(sonda.ubicacion.state).toEqual({
+      desde: { pathname: '/mis-cursos', search: '', hash: '' },
+      motivo: 'expirada',
+    });
   });
 });

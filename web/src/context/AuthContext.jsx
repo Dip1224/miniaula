@@ -101,7 +101,7 @@ export function AuthProvider({ children }) {
 
   const cerrarSesion = useCallback(() => {
     borrarSesion();
-    aplicar(null, null);
+    aplicar(null, 'voluntario');
   }, [aplicar]);
 
   const actualizarUsuario = useCallback(

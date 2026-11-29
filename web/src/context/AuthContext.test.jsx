@@ -108,7 +108,7 @@ describe('AuthProvider', () => {
 
     expect(navegaciones).toEqual([]);
     expect(sonda.auth.usuario).toBeNull();
-    expect(sonda.auth.motivoCierre).toBeNull();
+    expect(sonda.auth.motivoCierre).toBe('voluntario');
   });
 
   it('cierra la sesión al vencer aunque no haya peticiones', () => {
