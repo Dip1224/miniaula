@@ -8,7 +8,10 @@ export function RutaProtegida({ roles }) {
   const decision = decidirAcceso(usuario, roles);
 
   if (decision === 'login') {
-    const state = { desde: { pathname, search, hash }, motivo: motivoCierre };
+    const state =
+      motivoCierre === 'voluntario'
+        ? null
+        : { desde: { pathname, search, hash }, motivo: motivoCierre };
     return <Navigate to="/login" replace state={state} />;
   }
   if (decision === 'sin-permiso') {
