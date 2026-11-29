@@ -305,7 +305,7 @@ Reglas que el enunciado no fija y que decidimos nosotros:
 | # | Tema | Decisión |
 |---|---|---|
 | D1 | Respuestas correctas | Ninguna respuesta de la API incluye `indiceCorrecto`, tampoco para el instructor (RN-02). Al editar una pregunta, el instructor vuelve a marcar la opción correcta. La calificación se hace siempre en el servidor |
-| D2 | Editar un curso con estudiantes inscritos | Sin inscritos, todo se puede editar. Con inscritos se pueden editar textos y video, y **agregar** lecciones al final (quien había terminado el curso vuelve a "en curso"). Borrar lecciones, reordenarlas, cambiar su tipo, o tocar las preguntas o la nota mínima de un cuestionario que alguien ya rindió responde 422 `CURSO_CON_AVANCE` |
+| D2 | Editar un curso con estudiantes inscritos | Sin inscritos, todo se puede editar salvo el tipo de una lección. Con inscritos se pueden editar textos y video, y **agregar** lecciones al final (quien había terminado el curso vuelve a "en curso"). Borrar lecciones, reordenarlas, o tocar las preguntas o la nota mínima de un cuestionario que alguien ya rindió responde 422 `CURSO_CON_AVANCE`. El tipo de una lección (contenido o cuestionario) no se cambia nunca, haya inscritos o no: 422 `TIPO_NO_EDITABLE` |
 | D3 | Curso archivado | No aparece en el catálogo y no admite inscripciones nuevas; los ya inscritos conservan el acceso y su progreso |
 | D4 | Publicar un curso | Exige al menos una lección (RN-05) y que cada cuestionario tenga al menos una pregunta y nota mínima; si no, 422 |
 | D5 | Desbloqueo de lecciones | Una lección es accesible si **todas** las anteriores están superadas: completada si es de contenido, aprobada si es un cuestionario |
