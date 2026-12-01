@@ -315,4 +315,7 @@ Reglas que el enunciado no fija y que decidimos nosotros:
 
 ## Video
 
-> Se agrega al final del proyecto.
+Recorrido completo de MiniAula (6:50): el proyecto levantándose con `docker compose up --build`, el flujo del
+estudiante (lección bloqueada, cuestionario reprobado y luego aprobado) y el del instructor, explicado por los dos.
+
+**[Ver el video en YouTube](https://youtu.be/foiIQjb3zxk)**
